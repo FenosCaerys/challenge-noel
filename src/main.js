@@ -112,7 +112,7 @@ function offer() { // l'invitation : deux fois au plus, jamais devant la Porte
   const ask = asked === 0 && p > 1.86 && p < 2.25 ? 'Le premier étage est posé. Quel vœu on y accroche ?' : asked === 1 && p > 4.84 && p < 5.3 ? 'La grue a encore de la place pour ton cauri.' : asked === 0 && p > 4.84 && p < 5.3 ? 'Trois étages sont posés. Quel vœu on y accroche ?' : '';
   if (!ask) return; asked = p > 4 ? 2 : 1; $('#invite-mot').textContent = ask; invite.hidden = false; setTimeout(() => { if (!invite.contains(document.activeElement)) invite.hidden = true; }, 14000);
 }
-if (!wishes.shared) $('#visibilite').textContent = 'Aperçu : ton vœu reste sur cet appareil.';
+wishes.ready.then(() => { if (!wishes.shared) $('#visibilite').textContent = 'Aperçu : ton vœu reste sur cet appareil.'; });
 $('#texte').addEventListener('input', (e) => { $('#reste').textContent = 140 - e.target.value.length; });
 $('#lire').addEventListener('click', () => { drawBook(); book.showModal(); lenis?.stop(); });
 book.addEventListener('close', () => lenis?.start());
@@ -221,7 +221,7 @@ measure(); drawCount();
 const loop = (now) => { lenis?.raf(now); const q = progress(); if (Math.abs(q - p) > 1e-5 || current < 0) { p = q; drawText(); } deliver(); guide(now); requestAnimationFrame(loop); };
 requestAnimationFrame(loop); addEventListener('load', measure); document.fonts?.ready.then(measure);
 addEventListener('resize', () => { if (!world) { measure(); if (body.classList.contains('sans-3d')) poster(Math.round(p)); } });
-refresh(); if (wishes.shared) setInterval(() => { if (!document.hidden && p > 6) refresh(); }, 30000);
+wishes.ready.then(() => { refresh(); if (wishes.shared) setInterval(() => { if (!document.hidden && p > 6) refresh(); }, 30000); });
 start().catch((e) => { console.error(e); no3D(); });
 if (location.hash === '#voeux') requestAnimationFrame(() => goTo('voeux'));
 console.log('%cNoël sous l’harmattan%c\nUn sapin, cinq étages, une grue, et tes vœux dans des cauris.\nTout est dessiné en code : three.js, GSAP, et des calculs de distance pour les statues.\nJoyeux Noël à toi qui ouvres la console.', 'font:900 26px sans-serif;color:#ffb648;background:#060d33;padding:6px 14px;border-radius:8px', 'font:13px monospace;line-height:1.7');

@@ -1,6 +1,7 @@
--- Noël sous l'harmattan : la base des vœux.
--- À coller en une fois dans Supabase > SQL Editor > New query > Run.
+-- Noël sous l'harmattan : la base des vœux (Neon / Postgres).
 -- Peut être relancé sans danger : rien n'est effacé.
+-- Appliquer avec une connexion directe (sans -pooler) :
+--   neon psql --project-id mute-cherry-66199936 -- -f db/schema.sql
 
 create table if not exists public.voeux (
   id bigint generated always as identity primary key,
@@ -10,14 +11,7 @@ create table if not exists public.voeux (
   masque boolean not null default false          -- passe à true pour cacher un vœu
 );
 
--- Lecture : tout le monde voit les vœux non masqués, et rien d'autre.
-alter table public.voeux enable row level security;
-revoke all on public.voeux from public, anon, authenticated;
-grant select (id, nom, texte, cree_le) on public.voeux to anon, authenticated;
-drop policy if exists "lire les voeux visibles" on public.voeux;
-create policy "lire les voeux visibles" on public.voeux for select to anon, authenticated using (not masque);
-
--- Zone privée, invisible depuis l'API : anti-abus.
+-- Zone privée : anti-abus. Le navigateur n'y a jamais accès.
 create schema if not exists prive;
 revoke all on schema prive from public;
 create table if not exists prive.envois (empreinte text not null, cree_le timestamptz not null default now());
@@ -27,15 +21,15 @@ insert into prive.sel select md5(random()::text || clock_timestamp()::text || ra
 -- Ajoute ici les mots que tu refuses : insert into prive.mots_interdits values ('...');
 create table if not exists prive.mots_interdits (mot text primary key);
 
--- Écriture : uniquement par cette fonction, qui vérifie tout côté serveur.
-create or replace function public.accrocher_voeu(p_nom text, p_texte text, p_piege text default '')
+-- Écriture : uniquement par cette fonction, appelée par le serveur.
+drop function if exists public.accrocher_voeu(text, text, text);
+create or replace function public.accrocher_voeu(p_nom text, p_texte text, p_piege text default '', p_ip text default 'inconnue')
 returns table (id bigint, nom text, texte text, cree_le timestamptz)
 language plpgsql security definer set search_path = '' as $$
 declare
   v_nom text := left(btrim(regexp_replace(coalesce(p_nom, ''), '[[:cntrl:][:space:]]+', ' ', 'g')), 24);
   v_texte text := btrim(regexp_replace(coalesce(p_texte, ''), '[[:cntrl:][:space:]]+', ' ', 'g'));
-  v_entetes json := nullif(current_setting('request.headers', true), '')::json;
-  v_ip text := coalesce(v_entetes ->> 'cf-connecting-ip', split_part(v_entetes ->> 'x-forwarded-for', ',', 1), 'inconnue');
+  v_ip text := coalesce(nullif(btrim(p_ip), ''), 'inconnue');
   v_empreinte text;
 begin
   if coalesce(p_piege, '') <> '' then raise exception 'Envoi refusé.' using errcode = 'P0001'; end if;
@@ -66,5 +60,3 @@ begin
   insert into prive.envois (empreinte) values (v_empreinte);
   return query insert into public.voeux as v (nom, texte) values (v_nom, v_texte) returning v.id, v.nom, v.texte, v.cree_le;
 end $$;
-revoke all on function public.accrocher_voeu(text, text, text) from public;
-grant execute on function public.accrocher_voeu(text, text, text) to anon, authenticated;

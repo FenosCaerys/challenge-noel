@@ -1,9 +1,9 @@
-// Les vœux : base partagée Supabase si elle est configurée, sinon cet appareil.
-const URL_ = (import.meta.env?.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-const KEY = (import.meta.env?.VITE_SUPABASE_ANON_KEY || '').trim();
+// Les vœux : base Neon via /api/voeux si elle répond, sinon cet appareil.
 export const LIMITS = { nom: 24, texte: 140, affiches: 160 };
-export const shared = Boolean(URL_ && KEY);
+export let shared = false;
 const LOCAL = 'noel-harmattan:voeux:v1';
+const API = '/api/voeux';
+let cached = null;
 
 export const clean = (s, max) => String(s ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
@@ -15,22 +15,33 @@ export function check({ nom, texte }) {
   return w;
 }
 
-const call = async (path, init = {}) => {
+const call = async (init = {}) => {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
-  try { return await fetch(`${URL_}/rest/v1/${path}`, { ...init, signal: ctl.signal, headers: { apikey: KEY, 'Content-Type': 'application/json', ...init.headers } }); } finally { clearTimeout(to); }
+  try { return await fetch(API, { ...init, signal: ctl.signal, headers: { 'Content-Type': 'application/json', ...init.headers } }); } finally { clearTimeout(to); }
 };
 const localList = () => { try { const l = JSON.parse(localStorage.getItem(LOCAL)); return Array.isArray(l) ? l : []; } catch { return []; } };
 
+export const ready = (async () => {
+  try {
+    const r = await call();
+    if (!r.ok) return;
+    cached = await r.json();
+    shared = Array.isArray(cached?.voeux);
+  } catch { shared = false; }
+})();
+
 // Renvoie { voeux: du plus ancien au plus récent, total }. Le numéro d'un cauri est son identifiant dans la base : unique, et il ne change jamais.
 export async function list() {
+  await ready;
   if (!shared) { const l = localList(); return { voeux: l.map((v, i) => ({ ...v, numero: i + 1 })).slice(-LIMITS.affiches), total: l.length }; }
-  const r = await call(`voeux?select=id,nom,texte,cree_le&order=id.desc&limit=${LIMITS.affiches}`, { headers: { Prefer: 'count=exact' } });
+  if (cached) { const r = cached; cached = null; return r; }
+  const r = await call();
   if (!r.ok) throw new Error('lecture ' + r.status);
-  const v = await r.json(), n = Number((r.headers.get('content-range') || '').split('/')[1]);
-  return { voeux: v.reverse().map((x) => ({ ...x, numero: x.id })), total: Number.isFinite(n) ? n : v.length };
+  return r.json();
 }
 
 export async function add(input) {
+  await ready;
   const w = check(input);
   if (!shared) {
     const l = localList(), last = l[l.length - 1];
@@ -40,8 +51,8 @@ export async function add(input) {
     return { ...v, numero: l.length + 1 };
   }
   let r;
-  try { r = await call('rpc/accrocher_voeu', { method: 'POST', body: JSON.stringify({ p_nom: w.nom, p_texte: w.texte, p_piege: input.piege || '' }) }); } catch { throw new WishError('Le réseau ne répond pas. Ton vœu est encore dans le formulaire, réessaie.'); }
+  try { r = await call({ method: 'POST', body: JSON.stringify({ nom: w.nom, texte: w.texte, piege: input.piege || '' }) }); } catch { throw new WishError('Le réseau ne répond pas. Ton vœu est encore dans le formulaire, réessaie.'); }
   const body = await r.json().catch(() => null);
-  if (!r.ok) throw new WishError(body?.code === 'P0001' && body.message ? body.message : 'Le vœu n’est pas passé. Réessaie dans un instant.');
-  const v = Array.isArray(body) ? body[0] : body; return { ...v, numero: v.id };
+  if (!r.ok) throw new WishError(body?.message || 'Le vœu n’est pas passé. Réessaie dans un instant.');
+  return { ...body, numero: body.numero ?? body.id };
 }

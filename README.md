@@ -16,50 +16,48 @@ npm install
 npm run dev
 ```
 
-Ouvre l'adresse affichée (en général http://localhost:5173). Sans base de données, le site marche déjà : les vœux restent sur ton appareil.
+Ouvre l'adresse affichée (en général http://localhost:5173). Sans `DATABASE_URL` dans `.env`, le site marche déjà : les vœux restent sur ton appareil.
 
 ## 2. Mettre le code sur GitHub
 
-1. Va sur https://github.com/new, nomme le dépôt `noel-sous-l-harmattan`, choisis **Public**, ne coche rien d'autre, puis **Create repository**.
-2. Dans le dossier du projet, remplace `TON-PSEUDO` et lance :
+Le dépôt du projet est https://github.com/FenosCaerys/challenge-noel
 
 ```bash
-git init
 git add .
 git commit -m "Noël sous l'harmattan"
-git branch -M main
-git remote add origin https://github.com/TON-PSEUDO/noel-sous-l-harmattan.git
-git push -u origin main
+git push
 ```
 
 Le fichier `.gitignore` empêche déjà `node_modules`, `dist` et `.env` de partir sur GitHub.
 
-## 3. Créer la base des vœux (Supabase, environ 5 minutes)
+## 3. Créer la base des vœux (Neon, environ 5 minutes)
 
-1. Sur https://supabase.com/dashboard, clique sur **New project**. Choisis une région en Europe, plus proche du Bénin.
-2. Ouvre **SQL Editor**, puis **New query**. Colle tout le contenu de `supabase/schema.sql` et clique sur **Run**.
-3. Ouvre **Project Settings**, puis **API Keys**. Note la clé **publishable** (ou l'ancienne clé `anon`). L'adresse du projet, `https://xxxx.supabase.co`, est dans **Data API**.
-4. Pour tester sur ton ordinateur, copie `.env.example` en `.env`, remplis les deux lignes et relance `npm run dev`.
+1. Sur https://console.neon.tech, ouvre le projet **challenge-noel** (région `aws-us-east-2`).
+2. Clique sur **Connect**, active **Connection pooling**, puis copie la chaîne.
+3. Copie `.env.example` en `.env` et colle la chaîne après `DATABASE_URL=`. Ne préfixe jamais cette variable par `VITE_` : le mot de passe resterait visible dans le navigateur.
+4. Applique le schéma, puis relance le site :
+
+```bash
+npm run schema
+npm run dev
+```
 
 | Variable | Valeur |
 | --- | --- |
-| `VITE_SUPABASE_URL` | l'adresse du projet |
-| `VITE_SUPABASE_ANON_KEY` | la clé publishable ou `anon` |
+| `DATABASE_URL` | la chaîne poolée Neon (`-pooler` dans le nom d'hôte) |
 
-Ces deux valeurs sont faites pour être visibles dans le navigateur. Ne mets jamais la clé `service_role` ou `secret` dans ce projet.
+**Ce qui protège la base :** le navigateur n'appelle que `/api/voeux`. Le serveur lit les vœux visibles et passe par la fonction `accrocher_voeu`. Elle limite la longueur, refuse les liens et les doublons, et bloque une même connexion après 12 vœux en 10 minutes. L'adresse IP n'est pas gardée, seulement une empreinte effacée après un jour.
 
-**Ce qui protège la base :** un visiteur ne peut que lire les vœux visibles et appeler une seule fonction, `accrocher_voeu`. Elle limite la longueur, refuse les liens et les doublons, et bloque une même connexion après 12 vœux en 10 minutes. L'adresse IP n'est pas gardée, seulement une empreinte effacée après un jour.
+**Le numéro d'un cauri** est son identifiant dans la base : il est unique et ne change jamais. Après tes essais, tu peux tout vider et repartir du n° 1 avec `truncate public.voeux restart identity;` dans le SQL Editor Neon. Cette commande efface tous les vœux, garde-la pour avant le lancement.
 
-**Le numéro d'un cauri** est son identifiant dans la base : il est unique et ne change jamais. Après tes essais, tu peux tout vider et repartir du n° 1 avec `truncate public.voeux restart identity;` dans SQL Editor. Cette commande efface tous les vœux, garde-la pour avant le lancement.
-
-**Cacher un vœu déplacé :** Table Editor > `voeux` > passe `masque` à `true`.
-**Refuser un mot :** `insert into prive.mots_interdits values ('le mot');` dans SQL Editor.
+**Cacher un vœu déplacé :** SQL Editor > `update public.voeux set masque = true where id = 12;`
+**Refuser un mot :** `insert into prive.mots_interdits values ('le mot');`
 
 ## 4. Mettre en ligne sur Vercel
 
-1. Sur https://vercel.com/new, importe ton dépôt GitHub. Vercel reconnaît Vite tout seul, ne change rien.
-2. Dans **Environment Variables**, ajoute les deux variables du tableau.
-3. Clique sur **Deploy**. Si tu ajoutes les variables plus tard, relance un déploiement : elles sont lues au moment du build.
+1. Sur https://vercel.com/new, importe le dépôt GitHub. Vercel reconnaît Vite tout seul.
+2. Dans **Environment Variables**, ajoute `DATABASE_URL` avec la même chaîne poolée. Coche Production, Preview et Development.
+3. Clique sur **Deploy**. Si tu ajoutes la variable plus tard, relance un déploiement.
 4. Pour que l'image s'affiche quand on partage le lien, remplace `./partage.jpg` par l'adresse complète dans `index.html` (`https://ton-site.vercel.app/partage.jpg`).
 
 ## Réglages utiles
@@ -94,12 +92,14 @@ Les cinq panneaux sont peints dans `src/world/panneaux.js`, en haut du fichier. 
 | `src/world/textures.js` | pagnes, calebasses pyrogravées, cauris, bas-reliefs |
 | `tools/sculpt.mjs` | la sculpture des statues (`npm run statues` pour les refaire) |
 | `src/wishes/store.js` | l'enregistrement des vœux |
+| `api/voeux.js` | l'API des vœux, côté serveur |
+| `db/schema.sql` | le schéma Neon |
 | `src/wishes/image.js` | l'image à partager, dessinée sur l'appareil du visiteur |
 | `src/style.css` | les couleurs, les polices et l'effet verre (`.verre`) |
 
 ## Bibliothèques
 
-Three.js (3D), postprocessing (lueur et grain), GSAP et SplitText (textes posés puis portés par le vent), Lenis (défilement), Vite (build). meshoptimizer sert seulement à alléger les statues quand on les refait. Supabase est appelé directement par son API, sans bibliothèque.
+Three.js (3D), postprocessing (lueur et grain), GSAP et SplitText (textes posés puis portés par le vent), Lenis (défilement), Vite (build). meshoptimizer sert seulement à alléger les statues quand on les refait. Les vœux passent par une petite API qui parle à Neon (Postgres) avec `pg`.
 
 ## Crédits et sources
 
