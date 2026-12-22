@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Noël sous l’harmattan</title>
+  <meta name="description" content="Au Bénin, la neige de décembre est dorée. Un sapin en 3D bâti à la grue, des lieux du pays, et ton vœu dans un cauri numéroté.">
+  <meta name="theme-color" content="#060d33">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Noël sous l’harmattan">
+  <meta property="og:description" content="Au Bénin, la neige de décembre est dorée. Suis la nuit du 24, puis accroche ton vœu au sapin.">
+  <meta property="og:image" content="./partage.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./cauri.svg" type="image/svg+xml">
+</head>
+<body class="attente">
+  <a class="saut" href="#voeux">Aller aux vœux</a>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="affiche" aria-hidden="true"></div>
+  <div class="voile" aria-hidden="true"></div>
+
+  <header class="barre">
+    <p class="heure verre"><span id="heure">18 h 45</span></p>
+    <div class="actions">
+      <button id="son" class="rond verre" type="button" aria-pressed="false" aria-label="Activer le son : le vent et Douce nuit">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6L12 18.6V5.4L7.6 9.5z"/><path class="onde" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="muet" d="M15.5 9.5l5 5m0-5l-5 5"/></svg>
+      </button>
+      <button class="bouton petit verre" type="button" data-voeu aria-controls="atelier" aria-expanded="false"><svg class="cauri" viewBox="0 0 26 20" aria-hidden="true"><ellipse cx="13" cy="10" rx="11" ry="7.6"/><path d="M4 10c4.5-2 13.5-2 18 0-4.5 2-13.5 2-18 0z"/></svg><span id="acces">Accrocher un vœu</span></button>
+    </div>
+  </header>
+
+  <nav class="fil" aria-label="Chapitres de la nuit"><ol id="fil"></ol></nav>
+
+  <main>
+    <section class="chapitre" id="noel" data-nom="Le sapin" data-etat="npm run noel" data-suite="plan tracé, chantier prêt">
+      <div class="cadre">
+        <div class="texte">
+          <h1><span class="ligne large">Noël sous</span> <span class="ligne serre">l’harmattan</span></h1>
+          <p class="chapo">Au Bénin, décembre n’apporte pas de neige. Il apporte un vent du Sahara, chargé de poussière dorée. Cette nuit, on y construit un sapin.</p>
+          <p class="gestes"><a class="bouton" href="#harmattan" data-suivre>Ouvrir le chantier</a></p>
+        </div>
+      </div>
+      <p class="panneau"><strong>Chantier ouvert au public.</strong> Un sapin, cinq étages. Codé par Alan OROU N’GOBI. Livraison ce soir, à minuit.</p>
+    </section>
+
+    <section class="chapitre" id="harmattan" data-nom="L’harmattan" data-etat="git reset --hard harmattan" data-suite="0 étage sur 5">
+      <div class="cadre">
+        <div class="texte">
+          <h2>Le vent se lève</h2>
+          <p>De la fin novembre à la mi-mars, l’harmattan souffle du Sahara vers le golfe de Guinée. Il sèche l’air, voile la lune et poudre tout ce qu’il touche.</p>
+          <p>Ce soir, il emporte le sapin. Il ne reste que le plan, et la grue arrive.</p>
+        </div>
+      </div>
+      <p class="panneau"><strong>À Cotonou :</strong> WeLovEya, 26 et 27 décembre 2026. <strong>À Ouidah :</strong> Vodun Days, du 2 au 9 janvier 2027.</p>
+    </section>
+
+    <section class="chapitre" id="peches" data-nom="Route des Pêches" data-etat="feat(étage-1): route des pêches" data-suite="1 étage sur 5">
+      <div class="cadre">
+        <div class="texte">
+          <h2>Route des Pêches</h2>
+          <p>Elle longe l’océan entre Cotonou et Ouidah. Au bord de l’eau, on tire encore le filet. Le premier étage du sapin est posé face aux vagues, à côté des pirogues peintes.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapitre long" id="porte" data-nom="Porte du Non-Retour">
+      <div class="cadre">
+        <div class="texte">
+          <h2>La Porte du <span class="nb">Non-Retour</span></h2>
+          <p>À Ouidah, la route de l’esclave s’arrête devant l’océan. Des femmes, des hommes et des enfants ont été embarqués de force depuis cette côte. Le mémorial, inauguré le 30 novembre 1995, garde leur souvenir.</p>
+          <p class="doux">Ici, le chantier se tait et le sapin éteint ses lumières.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapitre" id="abomey" data-nom="Palais d’Abomey" data-etat="feat(étage-2): palais d’Abomey" data-suite="2 étages sur 5">
+      <div class="cadre">
+        <div class="texte">
+          <h2>Les palais d’Abomey</h2>
+          <p>De 1625 à 1900, douze rois se sont succédé ici. Sur les murs de terre, les bas-reliefs racontent leur histoire. Le palais avait même sa « case à cauris ».</p>
+          <ul class="faits verre"><li><strong>1985</strong> au patrimoine mondial de l’UNESCO</li><li><strong>26</strong> œuvres royales rendues par la France en 2021</li></ul>
+        </div>
+      </div>
+      <p class="panneau"><strong>50-in-5 Impact Award 2026</strong> pour les services publics numériques du Bénin. New York, 21 septembre 2026.</p>
+    </section>
+
+    <section class="chapitre" id="guera" data-nom="Bio Guéra" data-etat="feat(étage-3): Bio Guéra" data-suite="3 étages sur 5">
+      <div class="cadre">
+        <div class="texte">
+          <h2>Bio Guéra</h2>
+          <p>Prince wassangari et chef de guerre, il a tenu tête à l’armée coloniale dans le nord du pays. Il est tombé le 17 décembre 1916. À Cotonou, lance en main, son cheval bondit encore.</p>
+          <ul class="faits verre"><li><strong>10 m</strong> de haut avec le socle</li><li><strong>1975</strong> déclaré héros national</li></ul>
+        </div>
+      </div>
+      <p class="panneau"><strong>Expo universelle d’Osaka 2025 :</strong> le pavillon du Bénin reçoit l’or pour la conception de son exposition, parmi les pavillons partagés.</p>
+    </section>
+
+    <section class="chapitre" id="amazone" data-nom="L’Amazone" data-etat="feat(étage-4): l’Amazone" data-suite="4 étages sur 5">
+      <div class="cadre">
+        <div class="texte">
+          <h2>L’Amazone</h2>
+          <p>Un pied sur le rocher, le sabre dans une main et le fusil dans l’autre, elle veille sur Cotonou. Elle rend hommage aux Agoodjié, les guerrières du royaume du Danxomè.</p>
+          <ul class="faits verre"><li><strong>30 m</strong> sans compter le socle</li><li><strong>2022</strong> inaugurée le 30 juillet</li></ul>
+        </div>
+      </div>
+      <p class="panneau"><strong>Africa Tourism Awards 2026 :</strong> le Bénin élu destination touristique et destination culturelle de l’année. Londres, 1er novembre 2026.</p>
+    </section>
+
+    <section class="chapitre" id="minuit" data-nom="Minuit" data-etat="deploy --prod" data-suite="en production, joyeux Noël">
+      <div class="cadre">
+        <div class="texte">
+          <h2>Minuit, mise en production</h2>
+          <p>La grue pose l’étoile, et tout le sapin s’allume d’un coup. Dans son cœur, il y a un cauri. Sur cette côte, le petit coquillage a longtemps servi de monnaie. Ce soir, il porte les vœux.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapitre fin" id="voeux" data-nom="Les vœux" data-etat="git commit -m &quot;ton vœu&quot;" data-suite="branche ouverte à tous">
+      <div class="cadre">
+        <div class="texte">
+          <h2>Il manque ton cauri</h2>
+          <p>Écris un vœu. Il reçoit un numéro, s’accroche au sapin, et tu repars avec son image à partager.</p>
+          <p class="gestes"><button class="bouton" type="button" data-voeu aria-controls="atelier">Écrire mon vœu</button><button class="lien" id="lire" type="button">Lire les vœux</button></p>
+          <p class="compte"><strong id="total">0</strong> <span id="total-mot">vœu sur le sapin</span></p>
+        </div>
+      </div>
+      <footer>
+        <p>Un projet d’Alan OROU N’GOBI pour le Christmas Dev Challenge 2026.</p>
+        <details><summary>Sources et fabrication</summary>
+          <p>Lieux : <a href="https://www.gouv.bj/attraction/monument-amazone/" rel="noopener">gouvernement du Bénin</a>, <a href="https://whc.unesco.org/fr/list/323/" rel="noopener">UNESCO</a>, <a href="https://www.slaverymonuments.org/items/show/1147" rel="noopener">Slavery Monuments</a>. Prix : <a href="https://www.bie-paris.org/site/en/news-announcements/world-expo/bie-day-ceremony-of-prizes-and-awards-at-expo-2025-osaka-kansai" rel="noopener">Bureau international des Expositions</a>, <a href="https://50in5.net/winners-of-inaugural-50-in-5-awards-recognised-for-impact-collaboration-and-leadership-in-digital-public-infrastructure/" rel="noopener">50-in-5</a>, <a href="https://www.gouv.bj/article/3729/" rel="noopener">Africa Tourism Awards</a>. Dates : <a href="https://www.gouv.bj/article/3788/vodun-days-2027-semaine-celebration-transmission-rayonnement-patrimoine-vodun-ouidah/" rel="noopener">Vodun Days</a>, <a href="https://critikmag.com/weloveya-2026-billetterie-en-ligne/" rel="noopener">WeLovEya</a>.</p>
+          <p>Le sapin, la grue, les panneaux, les pagnes et les calebasses sont dessinés en code, sans photo ni modèle importé. Les deux statues sont des interprétations sculptées en code d’après les photos officielles des monuments de Cotonou ; celui de l’Amazone est une œuvre de Li Xiangqun. Polices libres : Anybody, Big Shoulders Stencil, Host Grotesk, Martian Mono. Musique : « Douce nuit », Franz Xaver Gruber, 1818.</p></details>
+      </footer>
+    </section>
+  </main>
+
+  <aside id="invite" class="invite verre" hidden>
+    <svg class="cauri" viewBox="0 0 26 20" aria-hidden="true"><ellipse cx="13" cy="10" rx="11" ry="7.6"/><path d="M4 10c4.5-2 13.5-2 18 0-4.5 2-13.5 2-18 0z"/></svg>
+    <p id="invite-mot"></p>
+    <button class="bouton mini" type="button" data-voeu>Écrire</button>
+    <button class="croix" type="button" data-plus-tard aria-label="Plus tard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  </aside>
+
+  <section id="atelier" class="atelier verre" role="dialog" aria-labelledby="atelier-titre" hidden>
+    <button class="croix" type="button" data-fermer-atelier aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+    <form id="formulaire" novalidate>
+      <h2 id="atelier-titre">Ton vœu</h2>
+      <label for="texte">Pour qui, pour quoi ?</label>
+      <textarea id="texte" name="texte" rows="3" maxlength="140" required aria-describedby="aide" placeholder="Que la récolte soit bonne chez mes parents."></textarea>
+      <label for="nom">Ton prénom, si tu veux</label>
+      <input id="nom" name="nom" type="text" maxlength="24" autocomplete="given-name">
+      <div class="piege" aria-hidden="true"><label for="site">Ne pas remplir</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
+      <p id="aide" class="aide"><span id="visibilite">Ton prénom et ton vœu seront visibles par tout le monde.</span> <span id="reste">140</span></p>
+      <button class="bouton" id="envoyer" type="submit">Accrocher mon cauri</button>
+    </form>
+    <div id="ticket" class="ticket" hidden>
+      <p class="numero">Cauri n° <strong id="numero">1</strong></p>
+      <p id="sort"></p>
+      <canvas id="image" width="1080" height="1350" role="img" aria-label="L’image de ton vœu, à partager"></canvas>
+      <p class="gestes"><button class="bouton" id="partager" type="button">Partager</button><a class="bouton second" id="whatsapp" target="_blank" rel="noopener">WhatsApp</a><button class="lien" id="garder" type="button">Enregistrer l’image</button></p>
+    </div>
+    <p id="retour" class="retour" role="status" aria-live="polite"></p>
+  </section>
+
+  <p id="indice" class="indice" aria-live="polite" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><g class="fil-a-plomb"><path d="M24 2v22"/><path d="M19 24h10l-5 13z"/></g><g class="glisse"><path d="M8 24a16 7 0 0 0 32 0M35 19l5 5-6 3M13 19l-5 5 6 3"/></g><g class="touche"><circle cx="24" cy="24" r="6"/><circle cx="24" cy="24" r="14"/></g></svg><span></span></p>
+
+  <p class="etat" id="etat" aria-hidden="true"><b></b><span id="etat-code"></span><i id="etat-suite"></i></p>
+
+  <div id="bulle" class="bulle verre" role="status" hidden><p></p><span></span></div>
+
+  <dialog id="carnet" aria-labelledby="carnet-titre">
+    <div class="carnet-tete"><h2 id="carnet-titre">Les vœux du sapin</h2><button class="rond" type="button" data-fermer aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <ul id="liste"></ul>
+  </dialog>
+  <noscript><p class="sans-js">Active JavaScript pour voir le sapin en 3D et accrocher un vœu.</p></noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

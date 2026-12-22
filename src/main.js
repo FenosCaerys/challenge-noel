@@ -1,0 +1,227 @@
+import '@fontsource-variable/anybody/standard.css';
+import '@fontsource-variable/big-shoulders-stencil/wght.css';
+import '@fontsource-variable/host-grotesk/wght.css';
+import '@fontsource-variable/martian-mono/wght.css';
+import 'lenis/dist/lenis.css';
+import './style.css';
+import { gsap } from 'gsap';
+import { SplitText } from 'gsap/SplitText';
+import Lenis from 'lenis';
+import { storyAt, SHOTS } from './world/story.js';
+import * as wishes from './wishes/store.js';
+import { drawTicket, toFile, save } from './wishes/image.js';
+import { toggleSound, setWind, chime } from './audio.js';
+
+gsap.registerPlugin(SplitText);
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const body = document.body, reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.documentElement.classList.add('js');
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const sections = $$('.chapitre'), portrait = () => innerWidth / innerHeight < 0.86;
+let world, p = 0, centers = [];
+
+// ---------- défilement ----------
+const lenis = reduced ? null : new Lenis({ lerp: 0.095, wheelMultiplier: 0.9, anchors: false });
+const goTo = (id) => {
+  const i = sections.findIndex((s) => s.id === id); if (i < 0) return;
+  const y = centers[i];
+  if (lenis) lenis.scrollTo(y, { duration: clamp(Math.abs(y - scrollY) / innerHeight * 0.75, 1.2, 4.5) }); else scrollTo(0, y);
+};
+function measure() {
+  const vh = innerHeight; centers = sections.map((s, i) => { const t = s.getBoundingClientRect().top + scrollY; return i === 0 ? 0 : s.classList.contains('fin') ? t : t + (s.offsetHeight - vh) / 2; });
+}
+function progress() {
+  const y = scrollY; let i = 0; while (i < centers.length - 2 && y > centers[i + 1]) i++;
+  return clamp(i + (y - centers[i]) / (centers[i + 1] - centers[i] || 1), 0, centers.length - 1);
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.getAttribute('href').slice(1); if (!sections.some((s) => s.id === id)) return;
+  e.preventDefault(); goTo(id);
+});
+
+// ---------- fil de cauris ----------
+$('#fil').innerHTML = sections.map((s) => `<li><a href="#${s.id}"><span>${s.dataset.nom}</span><svg viewBox="0 0 44 20" aria-hidden="true"><ellipse cx="22" cy="10" rx="9.5" ry="6.6" fill="#f7e6c6"/><path d="M14 10c4-1.8 12-1.8 16 0-4 1.8-12 1.8-16 0z" fill="#4a1f0e"/><path d="M17 7.6v4.8M20 7v6M23 7v6M26 7.4v5" stroke="#f7e6c6" stroke-width="1.1"/></svg></a></li>`).join('');
+const beads = $$('#fil a');
+
+// ---------- textes portés par le vent ----------
+const acts = sections.map((s, i) => {
+  const box = $('.texte', s); if (s.classList.contains('fin')) return null;
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } }), rest = [...box.children].slice(1);
+  if (reduced) { tl.fromTo(box, { opacity: i ? 0 : 1 }, { opacity: 1, duration: 0.1 }, 0.2).to(box, { opacity: 0, duration: 0.1 }, 0.7).set({}, {}, 1); return { box, tl }; }
+  const h = $('h1,h2', box), sp = new SplitText(h, { type: 'words,chars', charsClass: 'lettre' }), n = sp.chars.length;
+  if (i) { // les lettres descendent comme des charges de grue, le vent les emporte en sortie
+    tl.fromTo(sp.chars, { y: (k) => -110 - (k % 3) * 26, rotation: (k) => (k % 2 ? 7 : -7), opacity: 0 }, { y: 0, rotation: 0, opacity: 1, ease: 'back.out(1.25)', duration: 0.1, stagger: 0.085 / n }, 0.17)
+      .fromTo(rest, { y: 26, opacity: 0 }, { y: 0, opacity: 1, ease: 'power2.out', duration: 0.08, stagger: 0.02 }, 0.27);
+  }
+  tl.to(rest, { x: 50, opacity: 0, ease: 'power2.in', duration: 0.07, stagger: 0.01 }, i ? 0.66 : 0.52)
+    .to(sp.chars, { x: () => gsap.utils.random(120, 340), y: () => gsap.utils.random(-120, 30), rotation: () => gsap.utils.random(10, 80), opacity: 0, ease: 'power2.in', duration: 0.1, stagger: { amount: 0.05, from: 'end' } }, i ? 0.67 : 0.53).set({}, {}, 1);
+  return { box, tl };
+});
+if (!reduced) { // première entrée : le titre s'étire comme on règle un gabarit
+  const c = $$('#noel .lettre'); gsap.set('#noel .texte > :not(h1)', { opacity: 0 });
+  gsap.fromTo('#noel .large', { fontVariationSettings: "'wdth' 50" }, { fontVariationSettings: "'wdth' 150", duration: 1.5, ease: 'expo.inOut', delay: 0.15 });
+  gsap.fromTo(c, { y: -60, opacity: 0 }, { y: 0, opacity: 1, ease: 'back.out(1.2)', duration: 0.8, stagger: 0.035, delay: 0.1, onComplete: () => { opened = true; } });
+  gsap.fromTo('#noel .texte > :not(h1)', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, delay: 1.1, stagger: 0.12 });
+}
+let opened = reduced, hour = '', current = -1, line = null, typing = 0;
+const status = $('#etat'), code = $('#etat-code'), tail = $('#etat-suite');
+function drawStatus(i) { // une ligne d'état par étage, écrite comme au terminal ; silence devant la Porte du Non-Retour
+  if (line === i) return; line = i; const d = sections[i].dataset, me = ++typing; status.classList.toggle('vide-etat', !d.etat); if (!d.etat) return;
+  status.classList.toggle('prod', i >= 7); tail.textContent = ''; const end = () => { code.textContent = d.etat; tail.textContent = '✓ ' + d.suite; }; if (reduced) return end();
+  let k = 0; const step = () => { if (me !== typing) return; k += 2; if (k >= d.etat.length) return end(); code.textContent = d.etat.slice(0, k) + '▌'; setTimeout(step, 26); }; step();
+}
+function drawText() {
+  acts.forEach((a, i) => {
+    if (!a) return; const local = p - i + 0.5, on = local > 0.16 && local < 0.86;
+    if (on !== a.on) { a.on = on; a.box.classList.toggle('visible', on); }
+    if (on && (i || opened || p > 0.02)) { if (!i && !opened) { opened = true; gsap.killTweensOf('#noel .lettre, #noel .texte > *'); gsap.set('#noel .lettre, #noel .texte > *', { clearProps: 'all' }); } a.tl.progress(clamp(local)); }
+  });
+  const s = storyAt(p, portrait()), m = Math.round(s.time * 60 / 5) * 5, h = m >= 1440 ? 'Minuit' : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+  if (h !== hour) $('#heure').textContent = hour = h;
+  const idx = Math.round(p); if (idx !== current) { current = idx; beads.forEach((b, i) => (i === idx ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'))); if (body.classList.contains('sans-3d')) poster(idx); }
+  drawStatus(Math.round(p)); // le voile s'efface quand un panneau passe
+  const end = clamp((p - 7.45) / 0.4), near = 1 - clamp((Math.abs(p - Math.round(p)) - 0.24) / 0.12), sheet = body.classList.contains('ecrit') ? 1 : 0;
+  body.style.setProperty('--vg', (p > 7.2 ? 1 - end : Math.max(near, sheet * 0.6)).toFixed(3)); body.style.setProperty('--vd', end.toFixed(3)); offer();
+  setWind(s.gust, p > 2.5 && p < 3.6 ? 1 : 0);
+}
+const poster = (i) => { $('#affiche').style.backgroundImage = `url(./affiches/${portrait() ? 'm' : 'd'}-${clamp(i, 0, 8)}.webp)`; };
+function no3D() { world = null; body.classList.remove('attente'); body.classList.add('sans-3d'); poster(Math.round(p)); [...waiting].forEach(land); }
+
+// ---------- vœux ----------
+const form = $('#formulaire'), out = $('#retour'), bubble = $('#bulle'), book = $('#carnet'), desk = $('#atelier'), ticket = $('#ticket'), invite = $('#invite');
+let all = [], total = 0, pending = false, waiting = [], mine = null, asked = 0, hung = false;
+const fr = (n) => n.toLocaleString('fr-FR'), say = (t, k = '') => { out.textContent = t; out.className = 'retour ' + k; };
+function drawCount() { $('#total').textContent = fr(total); $('#total-mot').textContent = total > 1 ? 'vœux sur le sapin' : total ? 'vœu sur le sapin' : 'vœu pour le moment. Le premier cauri sera le tien.'; body.classList.toggle('vide', !total); }
+async function refresh() { try { const r = await wishes.list(); if (pending) return; const wait = new Set(waiting.map((v) => v.id)); all = r.voeux.filter((v) => !wait.has(v.id)); total = r.total; world?.setWishCount(all.length); drawCount(); if (book.open) drawBook(); } catch { if (!all.length) $('#total-mot').textContent = 'vœu affiché : la liste ne charge pas pour le moment.'; } }
+function drawBook() {
+  const ul = $('#liste'), l = [...all, ...waiting]; ul.replaceChildren(...(l.length ? l.reverse().map((v) => { const li = document.createElement('li'), s = document.createElement('span'); li.textContent = v.texte; s.textContent = `${v.nom}, cauri n° ${fr(v.numero)}`; li.append(s); return li; }) : [Object.assign(document.createElement('li'), { textContent: 'Aucun vœu pour le moment. Le premier cauri sera le tien.' })]));
+}
+
+// L'atelier s'ouvre sur place, à n'importe quel moment du défilement.
+let opener = null;
+function openDesk(from) {
+  opener = from || null; invite.hidden = true; desk.hidden = false; desk.classList.toggle('droite', p > 7.3); body.classList.add('ecrit'); $$('[data-voeu]').forEach((b) => b.setAttribute('aria-expanded', 'true')); hide(); line = null; drawText();
+  if (!ticket.hidden && form.hidden === false) ticket.hidden = true; if (!matchMedia('(pointer: coarse)').matches) (form.hidden ? $('#partager') : $('#texte')).focus({ preventScroll: true });
+}
+function closeDesk() { if (desk.hidden) return; desk.hidden = true; body.classList.remove('ecrit'); $$('[data-voeu]').forEach((b) => b.setAttribute('aria-expanded', 'false')); if (mine && waiting.includes(mine)) say(''); opener?.focus?.({ preventScroll: true }); opener = null; drawText(); }
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-voeu]'); if (b) { if (desk.hidden) { showForm(); openDesk(b); } else closeDesk(); } if (e.target.closest('[data-fermer-atelier]')) closeDesk(); if (e.target.closest('[data-plus-tard]')) { invite.hidden = true; } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDesk(); invite.hidden = true; } });
+function showForm() { form.hidden = false; ticket.hidden = true; say(''); }
+function offer() { // l'invitation : deux fois au plus, jamais devant la Porte
+  const quiet = p > 2.3 && p < 3.7; if (!invite.hidden && (quiet || p > 7.2)) invite.hidden = true; if (mine || !desk.hidden || quiet) return;
+  const ask = asked === 0 && p > 1.86 && p < 2.25 ? 'Le premier étage est posé. Quel vœu on y accroche ?' : asked === 1 && p > 4.84 && p < 5.3 ? 'La grue a encore de la place pour ton cauri.' : asked === 0 && p > 4.84 && p < 5.3 ? 'Trois étages sont posés. Quel vœu on y accroche ?' : '';
+  if (!ask) return; asked = p > 4 ? 2 : 1; $('#invite-mot').textContent = ask; invite.hidden = false; setTimeout(() => { if (!invite.contains(document.activeElement)) invite.hidden = true; }, 14000);
+}
+if (!wishes.shared) $('#visibilite').textContent = 'Aperçu : ton vœu reste sur cet appareil.';
+$('#texte').addEventListener('input', (e) => { $('#reste').textContent = 140 - e.target.value.length; });
+$('#lire').addEventListener('click', () => { drawBook(); book.showModal(); lenis?.stop(); });
+book.addEventListener('close', () => lenis?.start());
+book.addEventListener('click', (e) => { if (e.target === book || e.target.closest('[data-fermer]')) book.close(); });
+$('#liste').setAttribute('data-lenis-prevent', ''); desk.setAttribute('data-lenis-prevent', '');
+const complete = () => p > 7.55 || p < 0.12;
+form.addEventListener('submit', async (e) => {
+  e.preventDefault(); if (pending) return; const b = $('#envoyer'), from = b.getBoundingClientRect(); pending = true; b.disabled = true; say('On enregistre ton cauri…');
+  try {
+    const v = await wishes.add({ nom: form.elements.nom.value, texte: form.elements.texte.value, piege: form.elements.site.value });
+    total++; drawCount(); mine = v; hung = false; form.reset(); $('#reste').textContent = '140'; document.activeElement?.blur?.(); pending = false; b.disabled = false;
+    $('#acces').textContent = `Cauri n° ${fr(v.numero)}`; await showTicket(v);
+    if (world && complete()) { closeDesk(); fly(v, from.left + from.width / 2, clamp(from.top, 60, innerHeight - 40)); } else { waiting.push(v); say('C’est enregistré.', 'ok'); if (!world) land(v); }
+  } catch (err) { clearStage(); say(err instanceof wishes.WishError ? err.message : 'Le vœu n’est pas passé. Réessaie dans un instant.', 'erreur'); pending = false; b.disabled = false; $('#texte').focus({ preventScroll: true }); }
+});
+async function showTicket(v) {
+  form.hidden = true; ticket.hidden = false; $('#numero').textContent = fr(v.numero); $('#sort').textContent = world && !complete() ? 'La grue l’accroche à minuit, quand l’étoile s’allume. Continue à défiler.' : 'Il est accroché au sapin.';
+  const url = /^https?:/.test(location.protocol) ? location.origin + location.pathname : ''; $('#whatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(`Mon cauri porte le n° ${fr(v.numero)} sur le sapin de Noël du Bénin. « ${v.texte} » Accroche le tien : ${url}`);
+  try { await drawTicket($('#image'), { numero: v.numero, texte: v.texte, nom: v.nom, lieu: wishes.shared ? location.host : '' }); } catch (err) { console.warn('image', err); $('#image').hidden = true; }
+}
+$('#partager').addEventListener('click', async () => { try { const f = await toFile($('#image'), mine.numero), data = { files: [f], title: 'Noël sous l’harmattan', text: `Mon cauri porte le n° ${fr(mine.numero)} sur le sapin de Noël du Bénin.` }; if (navigator.canShare?.(data)) await navigator.share(data); else { save(f); say('Image enregistrée. Tu peux la partager où tu veux.', 'ok'); } } catch (err) { if (err?.name !== 'AbortError') say('Le partage n’a pas marché. Essaie « Enregistrer l’image ».', 'erreur'); } });
+$('#garder').addEventListener('click', async () => { try { save(await toFile($('#image'), mine.numero)); say('Image enregistrée.', 'ok'); } catch { say('L’image n’a pas pu être créée sur cet appareil.', 'erreur'); } });
+function land(v) { waiting = waiting.filter((w) => w !== v); if (!all.includes(v)) all = [...all, v].slice(-160); world?.setWishCount(all.length); if (v === mine) { hung = true; $('#sort').textContent = 'Il est accroché au sapin.'; } }
+function fly(v, x, y) { // le cauri vole jusqu'à sa branche ; le compteur, lui, n'attend pas la 3D
+  let done = false; const spot = all.length, room = spot < 160, after = () => { if (done) return; done = true; land(v); chime(); if (room && world) { show(spot, 4600); setTimeout(clearStage, 4400); setTimeout(() => { if (v === mine && p > 7 && desk.hidden && !body.classList.contains('accroche')) { form.hidden = true; ticket.hidden = false; openDesk(null); say('Accroché ! Ton vœu brille sur le sapin.', 'ok'); } }, 5000); } else clearStage(); };
+  if (!room) return after(); body.classList.add('accroche'); world.focus(true); world.hang(spot, x, y, after); setTimeout(after, 6000);
+}
+function deliver() { if (!waiting.length || !world || p < 7.72 || body.classList.contains('accroche') || pending) return; closeDesk(); fly(waiting[0], innerWidth * 0.5, innerHeight * 0.86); }
+function clearStage() { body.classList.remove('accroche'); world?.focus(false); }
+let shown = -1, hideAt = 0;
+function show(i, ms = 0) { shown = i; world.setHover(i); hideAt = ms ? performance.now() + ms : Infinity; const v = all[i]; if (!v) return hide(); $('p', bubble).textContent = v.texte; $('span', bubble).textContent = `${v.nom}, n° ${fr(v.numero)}`; bubble.hidden = false; moveBubble(); }
+function hide() { shown = -1; world?.setHover(-1); bubble.hidden = true; }
+function moveBubble() { const s = world.screenOf(shown), w = bubble.offsetWidth, h = bubble.offsetHeight; bubble.style.transform = `translate(${Math.round(clamp(s.x - 14, 16, innerWidth - w - 16))}px,${Math.round(s.y - h - 22 < 70 ? s.y + 26 : s.y - h - 22)}px)`; }
+
+// ---------- gestes : tourner l'arbre ou une statue, lire un cauri ----------
+let drag = null; const learned = { defile: false, statue: false, sapin: false, cauri: false }, hint = $('#indice');
+const statue = () => (Math.abs(p - 5) < 0.24 ? 'guera' : Math.abs(p - 6) < 0.24 ? 'amazone' : Math.abs(p - 4) < 0.24 ? 'abomey' : null);
+const free = () => p > 7.6 || p < 0.25, inUI = (t) => t.closest?.('a,button,input,textarea,label,dialog,footer,details,.atelier,.invite');
+const rotate = (dx) => { const k = statue(); if (k) { world.turnStatue(k, dx * 0.0085); if (k !== 'abomey') learned.statue = true; } else if (free()) { world.turn(-dx * 0.0062); if (p > 7) learned.sapin = true; } };
+addEventListener('pointerdown', (e) => { if (world && (free() || statue()) && !inUI(e.target)) drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId }; });
+addEventListener('pointermove', (e) => {
+  if (!world) return; if (e.pointerType === 'mouse') { world.parallax((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); if (!drag && !inUI(e.target)) { let c = free() || statue() ? 'grab' : ''; if (p > 7.6) { const i = world.pick(e.clientX, e.clientY); if (i !== shown) i >= 0 ? show(i) : hideAt === Infinity && hide(); if (i >= 0) { c = 'pointer'; learned.cauri = true; } } body.style.cursor = c; } }
+  if (drag && drag.id === e.pointerId) { const dx = e.clientX - drag.x; drag.x = e.clientX; drag.moved += Math.abs(dx); if (drag.moved > 5) { rotate(dx); if (e.pointerType === 'mouse') body.style.cursor = 'grabbing'; } }
+});
+const up = (e) => { if (!drag || drag.id !== e.pointerId) return; const tap = drag.moved < 8 && Math.abs(e.clientY - drag.y) < 10; drag = null; body.style.cursor = ''; if (tap && p > 7.6 && e.type === 'pointerup') { const i = world.pick(e.clientX, e.clientY); i >= 0 ? (show(i, 6000), (learned.cauri = true)) : hide(); } };
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+addEventListener('keydown', (e) => { if (!world || !/^Arrow(Left|Right)$/.test(e.key) || /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || book.open) return; if (free() || statue()) { e.preventDefault(); rotate(e.key === 'ArrowLeft' ? -46 : 46); } });
+$('#scene').style.touchAction = 'pan-y'; $('main').style.touchAction = 'pan-y pinch-zoom';
+
+// Un indice discret au moment où un geste devient utile. Il disparaît dès que le geste est fait, et ne revient pas.
+const mouse = matchMedia('(pointer: fine)').matches, words = {
+  defile: ['defile', mouse ? 'Fais défiler pour bâtir le sapin' : 'Glisse vers le haut pour bâtir', 0.7, 0.93], statue: ['glisse', mouse ? 'Fais tourner la statue : glisse, ou ← →' : 'Glisse pour faire tourner la statue', 0.715, 0.93],
+  sapin: ['glisse', mouse ? 'Tourne autour du sapin : glisse, ou ← →' : 'Glisse pour tourner autour du sapin', 0.3, 0.945], cauri: ['touche', mouse ? 'Survole un grand cauri pour lire son vœu' : 'Touche un grand cauri pour lire son vœu', 0.3, 0.945] };
+let hinted = '', since = 0;
+function guide(now) {
+  if (p > 0.14) learned.defile = true; const calm = !drag && desk.hidden && invite.hidden && !book.open && !body.classList.contains('accroche') && (!world || world.intro >= 2);
+  const w = !calm ? '' : p < 0.1 && !learned.defile ? 'defile' : !world ? '' : (statue() === 'guera' || statue() === 'amazone') && Math.abs(p - Math.round(p)) < 0.16 && !learned.statue ? 'statue' : p > 7.8 && !learned.sapin ? 'sapin' : p > 7.8 && all.length && !learned.cauri ? 'cauri' : '';
+  if (w !== hinted) { hinted = w; since = now; hint.hidden = true; } if (!w || !hint.hidden || now - since < (w === 'defile' ? 1100 : 1500)) return;
+  const [g, t, x, y] = words[w], m = portrait(); hint.dataset.geste = g; $('span', hint).textContent = t; hint.style.setProperty('--ix', (m ? 50 : x * 100) + '%'); hint.style.setProperty('--iy', m ? (w === 'defile' ? '15%' : '14%') : y * 100 + '%'); hint.hidden = false;
+}
+
+$('#son').addEventListener('click', async (e) => { const b = e.currentTarget; try { const on = await toggleSound(); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Couper le son' : 'Activer le son : le vent et Douce nuit'); } catch { b.hidden = true; } });
+
+// ---------- scène ----------
+function pickQuality(gl) {
+  const ask = new URLSearchParams(location.search).get('q'); if (['high', 'mid', 'low'].includes(ask)) return ask;
+  const dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+  if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) return 'soft';
+  const touch = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 8;
+  if (touch || innerWidth < 760) return cores <= 4 || mem <= 3 || /mali-(4|t|g3|g5[0-2])|adreno.*\b[2-5]\d\d\b|powervr/i.test(gpu) ? 'low' : 'mid';
+  return cores <= 4 || /intel.*(hd|uhd) graphics/i.test(gpu) ? 'mid' : 'high';
+}
+async function start() {
+  const canvas = $('#scene'), gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
+  if (!gl) return no3D(); const quality = pickQuality(gl); if (quality === 'soft') return no3D();
+  await Promise.all(['900 40px "Anybody Variable"', '800 40px "Big Shoulders Stencil Variable"', '600 40px "Host Grotesk Variable"', '500 40px "Martian Mono Variable"'].map((f) => document.fonts?.load(f, 'Bénin').catch(() => {}))); // les panneaux sont peints avec ces polices
+  const [THREE, { createWorld, QUALITY }, { parseModel }, ...files] = await Promise.all([import('three'), import('./world/world.js'), import('./world/sites.js'), ...['amazone', 'guera', 'captif', 'pecheur'].map((n) => fetch(`./models/${n}.json`).then((r) => { if (!r.ok) throw new Error(n); return r.json(); }).then((j) => Uint8Array.from(atob(j.forme), (c) => c.charCodeAt(0)).buffer))]);
+  const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true }), q = QUALITY[quality];
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  const models = { amazone: parseModel(files[0]), guera: parseModel(files[1]), captif: parseModel(files[2]), pecheur: parseModel(files[3]) };
+  const w = createWorld({ renderer, quality, models, reduced }); let post = null, dpr = Math.min(devicePixelRatio || 1, q.dpr), W = 0, H = 0;
+  if (q.post) try { const { createPost } = await import('./world/post.js'); renderer.toneMapping = THREE.NoToneMapping; post = createPost(renderer, w.scene, w.camera); } catch { post = null; renderer.autoClear = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; }
+  const size = () => { W = canvas.clientWidth; H = canvas.clientHeight; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); post?.setSize(W, H, false); w.resize(W, H, dpr); };
+  size();
+  for (const k of [3, 1.5, 0.5, 4, 4.5, 5.5, 6.5, 7, 0]) { w.update(k, 0, 0); post ? post.render(0) : renderer.render(w.scene, w.camera); await new Promise((r) => setTimeout(r)); } // chauffe : tout est compilé avant le lever de rideau
+  let lastW = innerWidth, lastH = innerHeight;
+  addEventListener('resize', () => { const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName); if (innerWidth === lastW && (typing || Math.abs(innerHeight - lastH) < 160)) return; lastW = innerWidth; lastH = innerHeight; size(); measure(); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); no3D(); });
+  world = w; w.setWishCount(all.length); let t = 0, prev = performance.now(), slow = 0, n = 0, sum = 0, eased = p;
+  const frame = (now) => {
+    if (world !== w) return; requestAnimationFrame(frame); if (document.hidden) { prev = now; return; }
+    const raw = now - prev, dt = Math.min(0.12, raw / 1000); prev = now; t += dt;
+    eased = reduced ? Math.round(p) : eased + (p - eased) * Math.min(1, dt * 9);
+    w.relax(dt, !free() && !drag && !body.classList.contains('accroche')); w.restStatues(dt, statue()); w.update(eased, t, dt); post ? post.render(dt) : renderer.render(w.scene, w.camera);
+    if (shown >= 0) { if (now > hideAt || p < 7.5) hide(); else moveBubble(); }
+    if (raw < 250) { sum += raw; n++; } if (n === 50) { // résolution adaptée à la machine
+      const avg = sum / n; n = sum = 0;
+      if (avg > 25 && ++slow > 1) { slow = 0; if (dpr > 0.8) { dpr = Math.max(0.75, dpr * 0.82); size(); } else if (post) { post.dispose(); post = null; renderer.autoClear = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; w.scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); size(); } } else if (avg < 25) slow = 0;
+    }
+  };
+  requestAnimationFrame((x) => { frame(x); requestAnimationFrame(() => body.classList.remove('attente')); });
+}
+
+// ---------- départ ----------
+measure(); drawCount();
+const loop = (now) => { lenis?.raf(now); const q = progress(); if (Math.abs(q - p) > 1e-5 || current < 0) { p = q; drawText(); } deliver(); guide(now); requestAnimationFrame(loop); };
+requestAnimationFrame(loop); addEventListener('load', measure); document.fonts?.ready.then(measure);
+addEventListener('resize', () => { if (!world) { measure(); if (body.classList.contains('sans-3d')) poster(Math.round(p)); } });
+refresh(); if (wishes.shared) setInterval(() => { if (!document.hidden && p > 6) refresh(); }, 30000);
+start().catch((e) => { console.error(e); no3D(); });
+if (location.hash === '#voeux') requestAnimationFrame(() => goTo('voeux'));
+console.log('%cNoël sous l’harmattan%c\nUn sapin, cinq étages, une grue, et tes vœux dans des cauris.\nTout est dessiné en code : three.js, GSAP, et des calculs de distance pour les statues.\nJoyeux Noël à toi qui ouvres la console.', 'font:900 26px sans-serif;color:#ffb648;background:#060d33;padding:6px 14px;border-radius:8px', 'font:13px monospace;line-height:1.7');
