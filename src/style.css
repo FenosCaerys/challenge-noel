@@ -154,6 +154,16 @@ dialog::backdrop { background: rgb(16 6 10 / .72); }
 .sans-js { position: fixed; bottom: 0; padding: 20px; background: var(--laterite); }
 .accroche .fin .texte, .accroche .indice { opacity: 0; } .accroche .voile { opacity: .3; }
 
+/* Aperçu local seulement : Snowhouse n’est servi qu’en développement */
+.police-privee { --carte: Snowhouse, 'Mountains of Christmas', cursive; }
+.police-privee #voeux h2, .police-privee .atelier h2, .police-privee .carnet-tete h2 { font-family: var(--carte); font-weight: 400; letter-spacing: 0; line-height: 1.05; }
+.police-privee #voeux h2 { font-size: clamp(48px, 6vw, 86px); }
+.police-privee .atelier h2 { font-size: 46px; }
+.police-privee .carnet-tete h2 { font-size: 40px; }
+.police-privee .invite p, .police-privee .bulle p { font: 400 26px/1.2 var(--carte); }
+.police-privee #liste li { font: 400 28px/1.25 var(--carte); }
+.police-privee #liste li span { font: 500 13.5px/1.7 var(--code); }
+
 /* La veillée : une bougie par chapitre, des lampions qui attendent minuit */
 .texte > p.veille { margin: 0 0 12px; display: flex; align-items: center; gap: 12px; font: 600 14.5px/1.35 var(--corps); color: var(--or); }
 .veille::before { content: ''; flex: none; width: 9px; height: 15px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: radial-gradient(circle at 50% 70%, #fff6d0 18%, #ffb648 55%, #ff6a1f); box-shadow: 0 0 10px 3px rgb(255 150 40 / .55); transform-origin: 50% 100%; animation: flamme 1.3s ease-in-out infinite alternate; }
@@ -190,7 +200,7 @@ dialog::backdrop { background: rgb(16 6 10 / .72); }
   .etat { left: 22px; font-size: 11.5px; flex-wrap: wrap; gap: 0 9px; bottom: calc(13px + env(safe-area-inset-bottom)); }
   .fin .cadre { justify-content: flex-start; min-height: var(--haut); } .fin .texte { margin: 0; }
   .invite { left: 14px; right: 14px; width: auto; transform: none; bottom: auto; top: calc(68px + env(safe-area-inset-top)); gap: 10px; padding-left: 14px; } .invite p { flex: 1; } @keyframes monte { from { opacity: 0; transform: translateY(-30px); } }
-  .atelier, .atelier.droite { left: 10px; right: 10px; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; transform: none; padding: 20px 20px 18px; max-height: calc(var(--haut) - 84px); border-radius: 24px; } .atelier h2 { font-size: 29px; } .atelier textarea { height: 78px; } label { margin-top: 6px; }
+  .atelier, .atelier.droite { left: 10px; right: 10px; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; transform: none; padding: 20px 20px 18px; max-height: calc(var(--haut) - 84px); border-radius: 24px; } .atelier h2 { font-size: 29px; } .police-privee .atelier h2 { font-size: 36px; } .police-privee #voeux h2 { font-size: clamp(40px, 12vw, 64px); } .police-privee .carnet-tete h2 { font-size: 32px; } .police-privee #liste li { font-size: 24px; } .atelier textarea { height: 78px; } label { margin-top: 6px; }
   #image { max-height: 40vh; } .ecrit .etat { opacity: 0; }
   .santa, .santa[data-chapitre="8"] { left: auto; right: 6px; bottom: auto; top: 150px; height: 15vh; } .santa[data-chapitre="7"] { height: 17vh; }
   .santa[data-chapitre="8"] { left: 6px; right: auto; }

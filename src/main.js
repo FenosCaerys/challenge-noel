@@ -17,6 +17,12 @@ gsap.registerPlugin(SplitText);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const body = document.body, reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.documentElement.classList.add('js');
+if (import.meta.env.DEV) {
+  new FontFace('Snowhouse', 'url(/__prive/snowhouse.otf)').load().then((face) => {
+    document.fonts.add(face);
+    document.documentElement.classList.add('police-privee');
+  }).catch(() => {});
+}
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const sections = $$('.chapitre'), portrait = () => innerWidth / innerHeight < 0.86;
 let world, p = 0, centers = [];

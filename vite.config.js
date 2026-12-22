@@ -1,3 +1,5 @@
+import { createReadStream, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
 import { clientIp, handleVoeux } from './server/voeux.js';
 
@@ -37,12 +39,28 @@ function voeuxApi() {
   return { name: 'voeux-api', configureServer: attach, configurePreviewServer: attach };
 }
 
+function policePrivee() {
+  const file = resolve('local/typo/Snowhouse_demo.otf');
+  return {
+    name: 'police-privee',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url?.split('?')[0] !== '/__prive/snowhouse.otf') return next();
+        if (!existsSync(file)) { res.statusCode = 404; return res.end(); }
+        res.setHeader('Content-Type', 'font/otf');
+        res.setHeader('Cache-Control', 'no-store');
+        createReadStream(file).pipe(res);
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   if (env.DATABASE_URL && !process.env.DATABASE_URL) process.env.DATABASE_URL = env.DATABASE_URL;
   return {
     base: './',
-    plugins: [voeuxApi()],
+    plugins: [voeuxApi(), policePrivee()],
     build: { target: 'es2022', chunkSizeWarningLimit: 900, assetsInlineLimit: 0 },
   };
 });
