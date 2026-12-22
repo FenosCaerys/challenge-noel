@@ -72,9 +72,9 @@ function drawStatus(i) { // une ligne d'état par étage, écrite comme au termi
 }
 function drawText() {
   acts.forEach((a, i) => {
-    if (!a) return; const local = p - i + 0.5, on = local > 0.16 && local < 0.86;
+    if (!a) return; const local = p - i + 0.5, on = i ? local > 0.16 && local < 0.86 : p < 0.84;
     if (on !== a.on) { a.on = on; a.box.classList.toggle('visible', on); }
-    if (on && (i || opened || p > 0.02)) { if (!i && !opened) { opened = true; gsap.killTweensOf('#noel .lettre, #noel .texte > *'); gsap.set('#noel .lettre, #noel .texte > *', { clearProps: 'all' }); } a.tl.progress(clamp(local)); }
+    if (on && (i || opened || p > 0.02)) { if (!i && !opened) { opened = true; gsap.killTweensOf('#noel .lettre, #noel .texte > *'); gsap.set('#noel .lettre, #noel .texte > *', { clearProps: 'all' }); } a.tl.progress(i ? clamp(local) : clamp((p - 0.62) / 0.22)); }
   });
   const s = storyAt(p, portrait()), m = Math.round(s.time * 60 / 5) * 5, h = m >= 1440 ? 'Minuit' : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
   if (h !== hour) $('#heure').textContent = hour = h;
@@ -168,8 +168,8 @@ const mouse = matchMedia('(pointer: fine)').matches, words = {
   sapin: ['glisse', mouse ? 'Tourne autour du sapin : glisse, ou ← →' : 'Glisse pour tourner autour du sapin', 0.3, 0.945], cauri: ['touche', mouse ? 'Survole un grand cauri pour lire son vœu' : 'Touche un grand cauri pour lire son vœu', 0.3, 0.945] };
 let hinted = '', since = 0;
 function guide(now) {
-  if (p > 0.14) learned.defile = true; const calm = !drag && desk.hidden && invite.hidden && !book.open && !body.classList.contains('accroche') && (!world || world.intro >= 2);
-  const w = !calm ? '' : p < 0.1 && !learned.defile ? 'defile' : !world ? '' : (statue() === 'guera' || statue() === 'amazone') && Math.abs(p - Math.round(p)) < 0.16 && !learned.statue ? 'statue' : p > 7.8 && !learned.sapin ? 'sapin' : p > 7.8 && all.length && !learned.cauri ? 'cauri' : '';
+  if (p > 0.08) learned.defile = true; const calm = !drag && desk.hidden && invite.hidden && !book.open && !body.classList.contains('accroche');
+  const w = !calm ? '' : p < 0.12 && !learned.defile ? 'defile' : !world ? '' : (statue() === 'guera' || statue() === 'amazone') && Math.abs(p - Math.round(p)) < 0.16 && !learned.statue ? 'statue' : p > 7.8 && !learned.sapin ? 'sapin' : p > 7.8 && all.length && !learned.cauri ? 'cauri' : '';
   if (w !== hinted) { hinted = w; since = now; hint.hidden = true; } if (!w || !hint.hidden || now - since < (w === 'defile' ? 1100 : 1500)) return;
   const [g, t, x, y] = words[w], m = portrait(); hint.dataset.geste = g; $('span', hint).textContent = t; hint.style.setProperty('--ix', (m ? 50 : x * 100) + '%'); hint.style.setProperty('--iy', m ? (w === 'defile' ? '15%' : '14%') : y * 100 + '%'); hint.hidden = false;
 }

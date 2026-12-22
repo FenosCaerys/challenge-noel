@@ -71,12 +71,12 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
   let W = 1, H = 1, portrait = false, px = 1;
   const tg = new THREE.Vector3(), dirv = new THREE.Vector3(), par = { x: 0, y: 0, tx: 0, ty: 0 };
   const resize = (w, h, dpr) => { W = w; H = h; portrait = w / h < 0.86; px = h * dpr; camera.aspect = w / h; };
-  const yaw = {}; let intro = reduced ? 2 : 0, live = 1, liveV = 0; const res = new THREE.Vector2(); // plan : 0 à 1 tracé, 1 à 2 il devient réel
+  const yaw = {}; let intro = reduced ? 2 : 0, live = 1, liveV = 0; const res = new THREE.Vector2(); // plan : 0 à 1 tracé, 1 à 2 il devient réel, au rythme du défilement
   let drift = 0, spin = 0, last = null, focus = 0, focusTo = 0, faceTo = null;
 
   const update = (p, time, dt) => {
     const s = (last = storyAt(p, portrait)); U.uTime.value = time;
-    if (intro < 2) intro = Math.min(2, intro + dt * (p > 0.03 ? 2.2 : intro < 1 ? 0.36 : 0.5));
+    intro = reduced || p >= 0.84 ? 2 : lerp(0, 1, smooth(0, 0.54, p)) + lerp(0, 1, smooth(0.54, 0.84, p));
     // mise en production : pendant le chantier les guirlandes veillent, à minuit tout s'allume d'un coup
     const want = s.build && s.stage < 5 ? 0.62 : s.build && s.star < 0.98 ? 0.5 : 1; liveV += ((want - live) * 60 - liveV * 9) * Math.min(dt, 0.033); live = clamp(live + liveV * Math.min(dt, 0.033), 0.3, 1.5);
     s.lights *= live; U.uBuild.value = s.build; U.uStage.value = s.stage;

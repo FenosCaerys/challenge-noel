@@ -27,7 +27,7 @@ export function storyAt(p, portrait) {
   if (portrait) o.w = lerp(a.wM || a.w, b.wM || b.w, k);
   const ta = (portrait && a.tM) || a.t, tb = (portrait && b.tM) || b.t; o.t = ta.map((v, j) => lerp(v, tb[j], k));
   const A = portrait ? a.M : a.D, B = portrait ? b.M : b.D; o.region = A.map((v, j) => lerp(v, B[j], k));
-  if (i === 0) { o.gust = Math.sin(clamp((f - 0.12) / 0.88) * Math.PI * 0.62) ** 1.4 * 1.05; o.grow = lerp(12, -0.9, smooth(0.24, 0.95, f)); o.star = 1 - smooth(0.2, 0.36, f); o.lights = lerp(1, 0.4, k); }
+  if (i === 0) { o.gust = Math.sin(clamp((f - 0.8) / 0.2) * Math.PI * 0.62) ** 1.4 * 1.05; o.grow = lerp(12, -0.9, smooth(0.86, 0.99, f)); o.star = 1 - smooth(0.82, 0.92, f); o.lights = lerp(1, 0.4, smooth(0.86, 1, f)); }
   if (i === 1) { o.grow = lerp(-0.9, 2.75, smooth(0.42, 0.95, f)); o.gust = lerp(0.97, 0.12, smooth(0.1, 0.6, f)); o.lights = lerp(0.4, 1, smooth(0.5, 0.95, f)); }
   if (i === 2) o.lights = 1 - smooth(0.15, 0.55, f); // le sapin baisse ses lumières
   if (i === 3) { o.lights = smooth(0.4, 0.85, f); o.grow = lerp(2.75, 5, smooth(0.45, 0.9, f)); }

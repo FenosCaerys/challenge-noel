@@ -73,7 +73,7 @@ button, input, textarea { font: inherit; color: inherit; }
 
 .chapitre { position: relative; height: calc(var(--haut) * 2.15); }
 .chapitre.long { height: calc(var(--haut) * 2.2); }
-#noel { height: calc(var(--haut) * 1.6); }
+#noel { height: calc(var(--haut) * 3.6); }
 .chapitre.fin { height: auto; }
 .cadre { position: sticky; top: 0; min-height: var(--haut); display: flex; align-items: center; padding: 96px var(--marge) 64px; pointer-events: none; }
 .texte { width: min(100%, 520px); transition: opacity .35s; }
