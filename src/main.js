@@ -1,4 +1,4 @@
-import '@fontsource-variable/anybody/standard.css';
+import '@fontsource/mountains-of-christmas/700.css';
 import '@fontsource-variable/big-shoulders-stencil/wght.css';
 import '@fontsource-variable/host-grotesk/wght.css';
 import '@fontsource-variable/martian-mono/wght.css';
@@ -10,7 +10,7 @@ import Lenis from 'lenis';
 import { storyAt, SHOTS } from './world/story.js';
 import * as wishes from './wishes/store.js';
 import { drawTicket, toFile, save } from './wishes/image.js';
-import { toggleSound, setWind, chime } from './audio.js';
+import { toggleSound, setWind, chime, toll } from './audio.js';
 
 gsap.registerPlugin(SplitText);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -39,6 +39,9 @@ document.addEventListener('click', (e) => {
   e.preventDefault(); goTo(id);
 });
 
+// ---------- la veillée ----------
+$('#guirlande').innerHTML = Array.from({ length: Math.round(clamp(innerWidth / 90, 6, 18)) }, (_, i) => `<i style="--c:${['#ffb14d', '#2fc27a', '#ff5a3c', '#ffe08a'][i % 4]};--d:-${(i * 0.7) % 2.8}s"></i>`).join('');
+
 // ---------- fil de cauris ----------
 $('#fil').innerHTML = sections.map((s) => `<li><a href="#${s.id}"><span>${s.dataset.nom}</span><svg viewBox="0 0 44 20" aria-hidden="true"><ellipse cx="22" cy="10" rx="9.5" ry="6.6" fill="#f7e6c6"/><path d="M14 10c4-1.8 12-1.8 16 0-4 1.8-12 1.8-16 0z" fill="#4a1f0e"/><path d="M17 7.6v4.8M20 7v6M23 7v6M26 7.4v5" stroke="#f7e6c6" stroke-width="1.1"/></svg></a></li>`).join('');
 const beads = $$('#fil a');
@@ -46,9 +49,9 @@ const beads = $$('#fil a');
 // ---------- textes portés par le vent ----------
 const acts = sections.map((s, i) => {
   const box = $('.texte', s); if (s.classList.contains('fin')) return null;
-  const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } }), rest = [...box.children].slice(1);
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } }), h = $('h1,h2', box), rest = [...box.children].filter((c) => c !== h);
   if (reduced) { tl.fromTo(box, { opacity: i ? 0 : 1 }, { opacity: 1, duration: 0.1 }, 0.2).to(box, { opacity: 0, duration: 0.1 }, 0.7).set({}, {}, 1); return { box, tl }; }
-  const h = $('h1,h2', box), sp = new SplitText(h, { type: 'words,chars', charsClass: 'lettre' }), n = sp.chars.length;
+  const sp = new SplitText(h, { type: 'words,chars', charsClass: 'lettre' }), n = sp.chars.length;
   if (i) { // les lettres descendent comme des charges de grue, le vent les emporte en sortie
     tl.fromTo(sp.chars, { y: (k) => -110 - (k % 3) * 26, rotation: (k) => (k % 2 ? 7 : -7), opacity: 0 }, { y: 0, rotation: 0, opacity: 1, ease: 'back.out(1.25)', duration: 0.1, stagger: 0.085 / n }, 0.17)
       .fromTo(rest, { y: 26, opacity: 0 }, { y: 0, opacity: 1, ease: 'power2.out', duration: 0.08, stagger: 0.02 }, 0.27);
@@ -57,9 +60,8 @@ const acts = sections.map((s, i) => {
     .to(sp.chars, { x: () => gsap.utils.random(120, 340), y: () => gsap.utils.random(-120, 30), rotation: () => gsap.utils.random(10, 80), opacity: 0, ease: 'power2.in', duration: 0.1, stagger: { amount: 0.05, from: 'end' } }, i ? 0.67 : 0.53).set({}, {}, 1);
   return { box, tl };
 });
-if (!reduced) { // première entrée : le titre s'étire comme on règle un gabarit
+if (!reduced) { // première entrée : les lettres tombent une à une
   const c = $$('#noel .lettre'); gsap.set('#noel .texte > :not(h1)', { opacity: 0 });
-  gsap.fromTo('#noel .large', { fontVariationSettings: "'wdth' 50" }, { fontVariationSettings: "'wdth' 150", duration: 1.5, ease: 'expo.inOut', delay: 0.15 });
   gsap.fromTo(c, { y: -60, opacity: 0 }, { y: 0, opacity: 1, ease: 'back.out(1.2)', duration: 0.8, stagger: 0.035, delay: 0.1, onComplete: () => { opened = true; } });
   gsap.fromTo('#noel .texte > :not(h1)', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, delay: 1.1, stagger: 0.12 });
 }
@@ -77,8 +79,9 @@ function drawText() {
     if (on && (i || opened || p > 0.02)) { if (!i && !opened) { opened = true; gsap.killTweensOf('#noel .lettre, #noel .texte > *'); gsap.set('#noel .lettre, #noel .texte > *', { clearProps: 'all' }); } a.tl.progress(i ? clamp(local) : clamp((p - 0.62) / 0.22)); }
   });
   const s = storyAt(p, portrait()), m = Math.round(s.time * 60 / 5) * 5, h = m >= 1440 ? 'Minuit' : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
-  if (h !== hour) $('#heure').textContent = hour = h;
-  const idx = Math.round(p); if (idx !== current) { current = idx; beads.forEach((b, i) => (i === idx ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'))); if (body.classList.contains('sans-3d')) poster(idx); }
+  if (h !== hour) { $('#heure').textContent = hour = h; const r = 1440 - m; $('#attente-noel').textContent = r <= 0 ? 'Joyeux Noël !' : `Noël dans ${r >= 60 ? `${Math.floor(r / 60)} h ${r % 60 ? String(r % 60).padStart(2, '0') : ''}` : `${r} min`}`; }
+  body.classList.toggle('recueilli', p > 2.45 && p < 3.55);
+  const idx = Math.round(p); if (idx !== current) { if (current >= 0 && idx === 5) toll(3); if (current >= 0 && current < 7 && idx === 7) toll(12); current = idx; beads.forEach((b, i) => (i === idx ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'))); if (body.classList.contains('sans-3d')) poster(idx); }
   drawStatus(Math.round(p)); // le voile s'efface quand un panneau passe
   const end = clamp((p - 7.45) / 0.4), near = 1 - clamp((Math.abs(p - Math.round(p)) - 0.24) / 0.12), sheet = body.classList.contains('ecrit') ? 1 : 0;
   body.style.setProperty('--vg', (p > 7.2 ? 1 - end : Math.max(near, sheet * 0.6)).toFixed(3)); body.style.setProperty('--vd', end.toFixed(3)); offer();
@@ -188,7 +191,7 @@ function pickQuality(gl) {
 async function start() {
   const canvas = $('#scene'), gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
   if (!gl) return no3D(); const quality = pickQuality(gl); if (quality === 'soft') return no3D();
-  await Promise.all(['900 40px "Anybody Variable"', '800 40px "Big Shoulders Stencil Variable"', '600 40px "Host Grotesk Variable"', '500 40px "Martian Mono Variable"'].map((f) => document.fonts?.load(f, 'Bénin').catch(() => {}))); // les panneaux sont peints avec ces polices
+  await Promise.all(['700 40px "Mountains of Christmas"', '800 40px "Big Shoulders Stencil Variable"', '600 40px "Host Grotesk Variable"', '500 40px "Martian Mono Variable"'].map((f) => document.fonts?.load(f, 'Bénin').catch(() => {}))); // les panneaux sont peints avec ces polices
   const [THREE, { createWorld, QUALITY }, { parseModel }, ...files] = await Promise.all([import('three'), import('./world/world.js'), import('./world/sites.js'), ...['amazone', 'guera', 'captif', 'pecheur'].map((n) => fetch(`./models/${n}.json`).then((r) => { if (!r.ok) throw new Error(n); return r.json(); }).then((j) => Uint8Array.from(atob(j.forme), (c) => c.charCodeAt(0)).buffer))]);
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true }), q = QUALITY[quality];
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;

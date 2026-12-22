@@ -19,8 +19,10 @@
   <div id="affiche" aria-hidden="true"></div>
   <div class="voile" aria-hidden="true"></div>
 
+  <div id="guirlande" class="guirlande" aria-hidden="true"></div>
+
   <header class="barre">
-    <p class="heure verre"><span id="heure">18 h 45</span></p>
+    <p class="heure verre"><span id="heure">18 h 45</span><small id="attente-noel">Noël dans 5 h 15</small></p>
     <div class="actions">
       <button id="son" class="rond verre" type="button" aria-pressed="false" aria-label="Activer le son : le vent et Douce nuit">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6L12 18.6V5.4L7.6 9.5z"/><path class="onde" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="muet" d="M15.5 9.5l5 5m0-5l-5 5"/></svg>
@@ -35,8 +37,9 @@
     <section class="chapitre" id="noel" data-nom="Le sapin" data-etat="npm run noel" data-suite="plan tracé, chantier prêt">
       <div class="cadre">
         <div class="texte">
+          <p class="veille">24 décembre, la veillée commence</p>
           <h1><span class="ligne large">Noël sous</span> <span class="ligne serre">l’harmattan</span></h1>
-          <p class="chapo">Au Bénin, décembre n’apporte pas de neige. Il apporte un vent du Sahara, chargé de poussière dorée. Cette nuit, on y construit un sapin.</p>
+          <p class="chapo">Au Bénin, décembre n’apporte pas de neige. Il apporte un vent du Sahara, chargé de poussière dorée. Noël n’est pas encore là : en veillant jusqu’à minuit, on y construit un sapin.</p>
           <p class="gestes"><a class="bouton" href="#harmattan" data-suivre>Ouvrir le chantier</a></p>
         </div>
       </div>
@@ -46,6 +49,7 @@
     <section class="chapitre" id="harmattan" data-nom="L’harmattan" data-etat="git reset --hard harmattan" data-suite="0 étage sur 5">
       <div class="cadre">
         <div class="texte">
+          <p class="veille">19 h · Il fait frais, on sort les pagnes</p>
           <h2>Le vent se lève</h2>
           <p>De la fin novembre à la mi-mars, l’harmattan souffle du Sahara vers le golfe de Guinée. Il sèche l’air, voile la lune et poudre tout ce qu’il touche.</p>
           <p>Ce soir, il emporte le sapin. Il ne reste que le plan, et la grue arrive.</p>
@@ -57,6 +61,7 @@
     <section class="chapitre" id="peches" data-nom="Route des Pêches" data-etat="feat(étage-1): route des pêches" data-suite="1 étage sur 5">
       <div class="cadre">
         <div class="texte">
+          <p class="veille">19 h 30 · La sauce mijote, les habits neufs sont prêts</p>
           <h2>Route des Pêches</h2>
           <p>Elle longe l’océan entre Cotonou et Ouidah. Au bord de l’eau, on tire encore le filet. Le premier étage du sapin est posé face aux vagues, à côté des pirogues peintes.</p>
         </div>
@@ -76,6 +81,7 @@
     <section class="chapitre" id="abomey" data-nom="Palais d’Abomey" data-etat="feat(étage-2): palais d’Abomey" data-suite="2 étages sur 5">
       <div class="cadre">
         <div class="texte">
+          <p class="veille">21 h · Les anciens racontent, les petits luttent contre le sommeil</p>
           <h2>Les palais d’Abomey</h2>
           <p>De 1625 à 1900, douze rois se sont succédé ici. Sur les murs de terre, les bas-reliefs racontent leur histoire. Le palais avait même sa « case à cauris ».</p>
           <ul class="faits verre"><li><strong>1985</strong> au patrimoine mondial de l’UNESCO</li><li><strong>26</strong> œuvres royales rendues par la France en 2021</li></ul>
@@ -87,6 +93,7 @@
     <section class="chapitre" id="guera" data-nom="Bio Guéra" data-etat="feat(étage-3): Bio Guéra" data-suite="3 étages sur 5">
       <div class="cadre">
         <div class="texte">
+          <p class="veille">22 h · Les cloches appellent à la messe de minuit</p>
           <h2>Bio Guéra</h2>
           <p>Prince wassangari et chef de guerre, il a tenu tête à l’armée coloniale dans le nord du pays. Il est tombé le 17 décembre 1916. À Cotonou, lance en main, son cheval bondit encore.</p>
           <ul class="faits verre"><li><strong>10 m</strong> de haut avec le socle</li><li><strong>1975</strong> déclaré héros national</li></ul>
@@ -98,6 +105,7 @@
     <section class="chapitre" id="amazone" data-nom="L’Amazone" data-etat="feat(étage-4): l’Amazone" data-suite="4 étages sur 5">
       <div class="cadre">
         <div class="texte">
+          <p class="veille">23 h · Plus qu’une heure, les enfants guettent le ciel</p>
           <h2>L’Amazone</h2>
           <p>Un pied sur le rocher, le sabre dans une main et le fusil dans l’autre, elle veille sur Cotonou. Elle rend hommage aux Agoodjié, les guerrières du royaume du Danxomè.</p>
           <ul class="faits verre"><li><strong>30 m</strong> sans compter le socle</li><li><strong>2022</strong> inaugurée le 30 juillet</li></ul>
@@ -109,6 +117,7 @@
     <section class="chapitre" id="minuit" data-nom="Minuit" data-etat="deploy --prod" data-suite="en production, joyeux Noël">
       <div class="cadre">
         <div class="texte">
+          <p class="veille">Minuit · Joyeux Noël !</p>
           <h2>Minuit, mise en production</h2>
           <p>La grue pose l’étoile, et tout le sapin s’allume d’un coup. Dans son cœur, il y a un cauri. Sur cette côte, le petit coquillage a longtemps servi de monnaie. Ce soir, il porte les vœux.</p>
         </div>
@@ -128,7 +137,7 @@
         <p>Un projet d’Alan OROU N’GOBI pour le Christmas Dev Challenge 2026.</p>
         <details><summary>Sources et fabrication</summary>
           <p>Lieux : <a href="https://www.gouv.bj/attraction/monument-amazone/" rel="noopener">gouvernement du Bénin</a>, <a href="https://whc.unesco.org/fr/list/323/" rel="noopener">UNESCO</a>, <a href="https://www.slaverymonuments.org/items/show/1147" rel="noopener">Slavery Monuments</a>. Prix : <a href="https://www.bie-paris.org/site/en/news-announcements/world-expo/bie-day-ceremony-of-prizes-and-awards-at-expo-2025-osaka-kansai" rel="noopener">Bureau international des Expositions</a>, <a href="https://50in5.net/winners-of-inaugural-50-in-5-awards-recognised-for-impact-collaboration-and-leadership-in-digital-public-infrastructure/" rel="noopener">50-in-5</a>, <a href="https://www.gouv.bj/article/3729/" rel="noopener">Africa Tourism Awards</a>. Dates : <a href="https://www.gouv.bj/article/3788/vodun-days-2027-semaine-celebration-transmission-rayonnement-patrimoine-vodun-ouidah/" rel="noopener">Vodun Days</a>, <a href="https://critikmag.com/weloveya-2026-billetterie-en-ligne/" rel="noopener">WeLovEya</a>.</p>
-          <p>Le sapin, la grue, les panneaux, les pagnes et les calebasses sont dessinés en code, sans photo ni modèle importé. Les deux statues sont des interprétations sculptées en code d’après les photos officielles des monuments de Cotonou ; celui de l’Amazone est une œuvre de Li Xiangqun. Polices libres : Anybody, Big Shoulders Stencil, Host Grotesk, Martian Mono. Musique : « Douce nuit », Franz Xaver Gruber, 1818.</p></details>
+          <p>Le sapin, la grue, les panneaux, les pagnes et les calebasses sont dessinés en code, sans photo ni modèle importé. Les deux statues sont des interprétations sculptées en code d’après les photos officielles des monuments de Cotonou ; celui de l’Amazone est une œuvre de Li Xiangqun. Polices libres : Mountains of Christmas, Big Shoulders Stencil, Host Grotesk, Martian Mono. Musique : « Douce nuit », Franz Xaver Gruber, 1818.</p></details>
       </footer>
     </section>
   </main>

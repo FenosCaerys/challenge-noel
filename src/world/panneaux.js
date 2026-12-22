@@ -4,7 +4,7 @@ import * as T from './textures.js';
 
 // Les panneaux du chantier. Chacun porte une seule information et la forme de vrai panneau qui lui va :
 // planches peintes, flèches routières, afficheur à diodes, plaque émaillée, bâche à œillets.
-const STENCIL = '"Big Shoulders Stencil Variable", Impact, sans-serif', WIDE = '"Anybody Variable", sans-serif', MONO = '"Martian Mono Variable", monospace', TEXT = '"Host Grotesk Variable", sans-serif';
+const STENCIL = '"Big Shoulders Stencil Variable", Impact, sans-serif', WIDE = '"Mountains of Christmas", cursive', MONO = '"Martian Mono Variable", monospace', TEXT = '"Host Grotesk Variable", sans-serif';
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.textBaseline = 'alphabetic'; return [c, x]; };
 const map = (c, srgb = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 const fit = (x, txt, weight, size, fam, max) => { let s = size; do { x.font = `${weight} ${s}px ${fam}`; s -= 2; } while (x.measureText(txt).width > max && s > 12); return s + 2; };
@@ -31,7 +31,7 @@ function planches() { // panneau de chantier en planches
 function fleche(lieu, nom, dates, bg, dir) { // lame de signalisation
   const W = 1280, H = 400, [c, x] = sheet(W, H), l = dir > 0 ? 66 : 208, room = W - 290; x.fillStyle = bg; x.fillRect(0, 0, W, H);
   x.strokeStyle = '#f7eedc'; x.lineWidth = 12; x.lineJoin = 'round'; const e = 150, m = 26; x.beginPath(); const P = [[m, m], [W - e, m], [W - m * 1.4, H / 2], [W - e, H - m], [m, H - m]]; P.forEach(([a, b], i) => { const X = dir > 0 ? a : W - a; i ? x.lineTo(X, b) : x.moveTo(X, b); }); x.closePath(); x.stroke();
-  put(x, lieu, l, 112, 500, 40, MONO, '#f7eedc', room); put(x, nom, l, 236, 850, 128, WIDE, '#fff8e8', room); put(x, dates, l, 326, 600, 62, TEXT, '#ffd98a', room); wear(x, W, H, 500); bolt(x, W / 2 - 60, 58, 11); bolt(x, W / 2 - 60, H - 58, 11); bolt(x, W / 2 + 60, 58, 11); bolt(x, W / 2 + 60, H - 58, 11); return c;
+  put(x, lieu, l, 112, 500, 40, MONO, '#f7eedc', room); put(x, nom, l, 236, 700, 150, WIDE, '#fff8e8', room); put(x, dates, l, 326, 600, 62, TEXT, '#ffd98a', room); wear(x, W, H, 500); bolt(x, W / 2 - 60, 58, 11); bolt(x, W / 2 - 60, H - 58, 11); bolt(x, W / 2 + 60, 58, 11); bolt(x, W / 2 + 60, H - 58, 11); return c;
 }
 function diodes(lines) { // matrice de points : on dessine petit, on lit les pixels, on allume les diodes
   const w = 196, h = 88, [, s] = sheet(w, h), k = 7, [c, x] = sheet(w * k, h * k); s.fillStyle = '#000'; s.fillRect(0, 0, w, h);
@@ -48,7 +48,7 @@ function email() { // médaillon émaillé
   x.strokeStyle = '#f0c46a'; x.lineWidth = 9; x.beginPath(); x.arc(m, m, 486, 0, 7); x.stroke(); x.lineWidth = 4; x.beginPath(); x.arc(m, m, 372, 0, 7); x.stroke();
   const arc = (txt, r, a0, fam, size, weight, col, flip) => { x.font = `${weight} ${size}px ${fam}`; x.fillStyle = col; x.textAlign = 'center'; const gap = size * 0.07, ws = [...txt].map((k) => x.measureText(k).width + gap), tot = ws.reduce((a, b) => a + b, 0); let a = a0 - (flip ? -1 : 1) * tot / r / 2; [...txt].forEach((k, i) => { const h = ws[i] / r / 2; a += flip ? -h : h; x.save(); x.translate(m + Math.cos(a) * r, m + Math.sin(a) * r); x.rotate(a + (flip ? -1 : 1) * Math.PI / 2); x.fillText(k, 0, flip ? size * 0.35 : size * 0.35); x.restore(); a += flip ? -h : h; }); };
   arc('EXPO UNIVERSELLE OSAKA 2025', 430, -Math.PI / 2, STENCIL, 88, 800, '#ffe9bd', false); arc('PAVILLON DU BÉNIN', 430, Math.PI / 2, STENCIL, 80, 800, '#ffe9bd', true); star(x, m - 428, m + 60, 30, '#f0c46a'); star(x, m + 428, m + 60, 30, '#f0c46a');
-  put(x, 'OR', m, m + 66, 900, 330, WIDE, '#ffd277', 560, 'center'); put(x, 'conception d’exposition', m, m + 152, 650, 54, TEXT, '#fff3da', 600, 'center'); put(x, 'pavillons partagés', m, m + 214, 500, 34, MONO, '#d9e7c9', 560, 'center'); put(x, '12 octobre 2025', m, m - 212, 500, 32, MONO, '#d9e7c9', 560, 'center');
+  put(x, 'OR', m, m + 66, 700, 380, WIDE, '#ffd277', 560, 'center'); put(x, 'conception d’exposition', m, m + 152, 650, 54, TEXT, '#fff3da', 600, 'center'); put(x, 'pavillons partagés', m, m + 214, 500, 34, MONO, '#d9e7c9', 560, 'center'); put(x, '12 octobre 2025', m, m - 212, 500, 32, MONO, '#d9e7c9', 560, 'center');
   x.globalAlpha = 0.16; x.fillStyle = '#fff'; x.beginPath(); x.ellipse(m - 150, m - 260, 330, 120, -0.5, 0, 7); x.fill(); x.globalAlpha = 1; for (const [X, Y, r] of [[m + 380, m + 330, 26], [m - 402, m + 300, 18], [m + 60, m + 492, 22]]) { x.fillStyle = '#2b1a12'; x.beginPath(); for (let i = 0; i < 9; i++) x.lineTo(X + Math.cos(i * 0.7) * r * (0.6 + rand() * 0.5), Y + Math.sin(i * 0.7) * r * (0.6 + rand() * 0.5)); x.fill(); } return c;
 }
 function bache() { // bâche tendue, bordée de pagne
@@ -81,7 +81,7 @@ export function createSigns(q) {
       const post = new THREE.Mesh(mergeGeos([new THREE.CylinderGeometry(0.05, 0.05, 2.3, 18), new THREE.SphereGeometry(0.066, 16, 12).translate(0, 1.16, 0), ...[0.4, -0.4].flatMap((y) => [0.2, -0.2].map((d) => new THREE.TorusGeometry(0.056, 0.014, 8, 20).rotateX(Math.PI / 2).translate(0, y + d, 0)))]), steel); g.add(a, b, post, lights(feston(-1.0, 1.0, 1.02, 0.1, 3, 0.14)), cables([0], 1.2)); h = 2;
     }
     if (i === 2) {
-      const L = map(diodes([['50-IN-5', 35, 40, '#ffb52e', 900], ['IMPACT AWARD', 58, 23, '#ff7440', 900], ['BÉNIN 2026', 81, 22, '#4be08a', 900]])), scr = new THREE.MeshBasicMaterial({ map: L, toneMapped: false, color: new THREE.Color(1.5, 1.5, 1.5) }); g.userData.blink = scr;
+      const L = map(diodes([['50-IN-5', 35, 42, '#ffb52e', 700], ['IMPACT AWARD', 59, 27, '#ff7440', 700], ['BÉNIN 2026', 82, 25, '#4be08a', 700]])), scr = new THREE.MeshBasicMaterial({ map: L, toneMapped: false, color: new THREE.Color(1.5, 1.5, 1.5) }); g.userData.blink = scr;
       const box = plate(2.26, 1.1, 0.16, [dark, dark, dark, dark, dark, dark]); box.position.y = 0.24; const face = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.94), scr); face.position.set(0, 0.24, 0.083); const under = plate(2.05, 0.304, 0.03, [steel, steel, steel, steel, print(plaque()), steel]); under.position.set(0, -0.54, 0.02);
       const frame = new THREE.Mesh(mergeGeos([[2.3, 0.05, 0, 0.795], [2.3, 0.05, 0, -0.315], [0.05, 1.14, -1.13, 0.24], [0.05, 1.14, 1.13, 0.24]].map(([W, H, X, Y]) => new THREE.BoxGeometry(W, H, 0.2).translate(X, Y, 0.01)).concat([-0.8, 0.8].map((x) => new THREE.CylinderGeometry(0.012, 0.012, 0.12, 8).translate(x, -0.36, 0.02)))), new THREE.MeshStandardMaterial({ color: '#e3a21a', roughness: 0.5, metalness: 0.3 })); g.add(box, face, under, frame, lights(feston(-1.1, 1.1, 0.86, 0.1, 4, 0.08)), cables([-0.9, 0.9], 0.83)); h = 1.65;
     }

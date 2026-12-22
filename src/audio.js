@@ -33,3 +33,9 @@ export async function toggleSound() {
 }
 export const setWind = (g, quiet = 0) => { if (ctx && on) { windGain.gain.setTargetAtTime(.1 + g * .5, ctx.currentTime, .3); master.gain.setTargetAtTime(.85 * (1 - .6 * quiet), ctx.currentTime, .6); } };
 export const chime = () => { if (ctx && on) { const t = ctx.currentTime; [72, 76, 79, 84].forEach((n, i) => pluck(t + i * .09, n, .14)); } };
+// La cloche de l'église : trois coups pour appeler à la messe, douze à minuit.
+export const toll = (n = 3) => {
+  if (!ctx || !on) return;
+  for (let i = 0; i < n; i++) { const t = ctx.currentTime + i * .9;
+    for (const [m, v, d] of [[1, .11, 2.6], [2.0, .05, 1.8], [2.76, .045, 1.2], [5.4, .02, .5]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = midi(60) * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0004, t + d); o.connect(g).connect(master); o.start(t); o.stop(t + d + .05); } }
+};

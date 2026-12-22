@@ -104,7 +104,7 @@ Three.js (3D), postprocessing (lueur et grain), GSAP et SplitText (textes posés
 ## Crédits et sources
 
 - Sapin, statues, calebasses, pagnes et décors : créations originales générées par le code de ce dépôt. Aucune photo ni modèle importé.
-- Polices : Anybody, Big Shoulders Stencil, Host Grotesk et Martian Mono, licence SIL Open Font License 1.1.
+- Polices : Mountains of Christmas, Big Shoulders Stencil, Host Grotesk et Martian Mono, licence SIL Open Font License 1.1.
 - Musique : « Douce nuit », Franz Xaver Gruber, 1818, domaine public, jouée par le navigateur.
 - Three.js, Lenis et Vite : licence MIT. postprocessing : licence Zlib. GSAP : licence standard gratuite de GSAP.
 - L'Amazone : https://www.gouv.bj/attraction/monument-amazone/
