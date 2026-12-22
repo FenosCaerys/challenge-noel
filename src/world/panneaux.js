@@ -35,7 +35,7 @@ function fleche(lieu, nom, dates, bg, dir) { // lame de signalisation
 }
 function diodes(lines) { // matrice de points : on dessine petit, on lit les pixels, on allume les diodes
   const w = 196, h = 88, [, s] = sheet(w, h), k = 7, [c, x] = sheet(w * k, h * k); s.fillStyle = '#000'; s.fillRect(0, 0, w, h);
-  for (const [txt, y, size, col, weight] of lines) { put(s, txt, w / 2, y, weight, size, WIDE, col, w - 8, 'center'); }
+  for (const [txt, y, size, col, weight] of lines) { put(s, txt, w / 2, y, weight, size, TEXT, col, w - 8, 'center'); }
   const d = s.getImageData(0, 0, w, h).data; x.fillStyle = '#0a0605'; x.fillRect(0, 0, c.width, c.height);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = (j * w + i) * 4, a = Math.max(d[o], d[o + 1], d[o + 2]) / 255, on = a > 0.36; x.fillStyle = on ? `rgb(${d[o] / a | 0},${d[o + 1] / a | 0},${d[o + 2] / a | 0})` : '#1c100b'; x.beginPath(); x.arc((i + 0.5) * k, (j + 0.5) * k, on ? 3.3 : 2.2, 0, 7); x.fill(); }
   return c;
@@ -81,7 +81,7 @@ export function createSigns(q) {
       const post = new THREE.Mesh(mergeGeos([new THREE.CylinderGeometry(0.05, 0.05, 2.3, 18), new THREE.SphereGeometry(0.066, 16, 12).translate(0, 1.16, 0), ...[0.4, -0.4].flatMap((y) => [0.2, -0.2].map((d) => new THREE.TorusGeometry(0.056, 0.014, 8, 20).rotateX(Math.PI / 2).translate(0, y + d, 0)))]), steel); g.add(a, b, post, lights(feston(-1.0, 1.0, 1.02, 0.1, 3, 0.14)), cables([0], 1.2)); h = 2;
     }
     if (i === 2) {
-      const L = map(diodes([['50-IN-5', 35, 42, '#ffb52e', 700], ['IMPACT AWARD', 59, 27, '#ff7440', 700], ['BÉNIN 2026', 82, 25, '#4be08a', 700]])), scr = new THREE.MeshBasicMaterial({ map: L, toneMapped: false, color: new THREE.Color(1.5, 1.5, 1.5) }); g.userData.blink = scr;
+      const L = map(diodes([['50-IN-5', 35, 40, '#ffb52e', 800], ['IMPACT AWARD', 58, 23, '#ff7440', 800], ['BÉNIN 2026', 81, 22, '#4be08a', 800]])), scr = new THREE.MeshBasicMaterial({ map: L, toneMapped: false, color: new THREE.Color(1.5, 1.5, 1.5) }); g.userData.blink = scr;
       const box = plate(2.26, 1.1, 0.16, [dark, dark, dark, dark, dark, dark]); box.position.y = 0.24; const face = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.94), scr); face.position.set(0, 0.24, 0.083); const under = plate(2.05, 0.304, 0.03, [steel, steel, steel, steel, print(plaque()), steel]); under.position.set(0, -0.54, 0.02);
       const frame = new THREE.Mesh(mergeGeos([[2.3, 0.05, 0, 0.795], [2.3, 0.05, 0, -0.315], [0.05, 1.14, -1.13, 0.24], [0.05, 1.14, 1.13, 0.24]].map(([W, H, X, Y]) => new THREE.BoxGeometry(W, H, 0.2).translate(X, Y, 0.01)).concat([-0.8, 0.8].map((x) => new THREE.CylinderGeometry(0.012, 0.012, 0.12, 8).translate(x, -0.36, 0.02)))), new THREE.MeshStandardMaterial({ color: '#e3a21a', roughness: 0.5, metalness: 0.3 })); g.add(box, face, under, frame, lights(feston(-1.1, 1.1, 0.86, 0.1, 4, 0.08)), cables([-0.9, 0.9], 0.83)); h = 1.65;
     }

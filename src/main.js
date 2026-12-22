@@ -11,6 +11,7 @@ import { storyAt, SHOTS } from './world/story.js';
 import * as wishes from './wishes/store.js';
 import { drawTicket, toFile, save } from './wishes/image.js';
 import { toggleSound, setWind, chime, toll } from './audio.js';
+import { createSanta } from './pere-noel.js';
 
 gsap.registerPlugin(SplitText);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -40,6 +41,8 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------- la veillée ----------
+const santa = createSanta({ reduced });
+const placeSanta = () => santa.show(Math.round(p), body.classList.contains('ecrit') || body.classList.contains('accroche') || (p > 2.45 && p < 3.55) || Math.abs(p - Math.round(p)) > 0.3 || (portrait() && !$('#invite').hidden));
 $('#guirlande').innerHTML = Array.from({ length: Math.round(clamp(innerWidth / 90, 6, 18)) }, (_, i) => `<i style="--c:${['#ffb14d', '#2fc27a', '#ff5a3c', '#ffe08a'][i % 4]};--d:-${(i * 0.7) % 2.8}s"></i>`).join('');
 
 // ---------- fil de cauris ----------
@@ -221,7 +224,7 @@ async function start() {
 
 // ---------- départ ----------
 measure(); drawCount();
-const loop = (now) => { lenis?.raf(now); const q = progress(); if (Math.abs(q - p) > 1e-5 || current < 0) { p = q; drawText(); } deliver(); guide(now); requestAnimationFrame(loop); };
+const loop = (now) => { lenis?.raf(now); const q = progress(); if (Math.abs(q - p) > 1e-5 || current < 0) { p = q; drawText(); } placeSanta(); deliver(); guide(now); requestAnimationFrame(loop); };
 requestAnimationFrame(loop); addEventListener('load', measure); document.fonts?.ready.then(measure);
 addEventListener('resize', () => { if (!world) { measure(); if (body.classList.contains('sans-3d')) poster(Math.round(p)); } });
 wishes.ready.then(() => { refresh(); if (wishes.shared) setInterval(() => { if (!document.hidden && p > 6) refresh(); }, 30000); });

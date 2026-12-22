@@ -37,7 +37,7 @@ button, input, textarea { font: inherit; color: inherit; }
 
 .barre { position: fixed; inset: 0 0 auto; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: calc(18px + env(safe-area-inset-top)) var(--marge) 0; pointer-events: none; }
 .barre > * { pointer-events: auto; }
-.heure { flex: none; white-space: nowrap; display: flex; align-items: center; min-height: 46px; padding: 0 17px; border-radius: 14px; font: 700 25px/1 var(--titre); color: var(--or); font-variant-numeric: tabular-nums; gap: 12px; }
+.heure { flex: none; white-space: nowrap; display: flex; align-items: center; min-height: 46px; padding: 0 17px; border-radius: 14px; font: 750 20px/1 var(--corps); color: var(--or); font-variant-numeric: tabular-nums; gap: 12px; }
 .heure small { font: 560 13.5px/1.2 var(--corps); color: var(--ivoire); padding-left: 12px; border-left: 1px solid var(--bord); }
 .actions { display: flex; gap: 10px; align-items: center; }
 .rond { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; color: var(--ivoire); cursor: pointer; transition: background .25s, border-color .25s; }
@@ -93,7 +93,7 @@ h1 { text-shadow: 0 0 34px rgb(255 150 40 / .28); }
 .doux { color: var(--sable); }
 .faits { margin-top: 26px; max-width: 440px; border-radius: 18px; overflow: hidden; }
 .faits li { display: grid; grid-template-columns: 7.4rem 1fr; gap: 16px; align-items: center; padding: 14px 20px; line-height: 1.35; } .faits li + li { border-top: 1px solid rgb(255 236 206 / .16); }
-.faits strong { font: 700 27px/1 var(--titre); color: var(--or); white-space: nowrap; }
+.faits strong { font: 750 25px/1 var(--corps); color: var(--or); white-space: nowrap; }
 .js .chapitre:not(.fin) .texte { visibility: hidden; }
 .js .chapitre .texte.visible { visibility: visible; }
 .lettre { display: inline-block; will-change: transform, opacity; }
@@ -102,7 +102,7 @@ h1 { text-shadow: 0 0 34px rgb(255 150 40 / .28); }
 
 .fin .cadre { position: relative; justify-content: flex-end; }
 .fin .texte { width: min(100%, 460px); margin-right: 66px; }
-.compte { color: var(--sable); } .compte strong { font: 700 27px/1 var(--titre); color: var(--or); }
+.compte { color: var(--sable); } .compte strong { font: 750 25px/1 var(--corps); color: var(--or); }
 footer { position: relative; padding: 26px var(--marge) calc(62px + env(safe-area-inset-bottom)); background: var(--encre); font-size: 15px; color: var(--sable); display: grid; gap: 4px; }
 footer p { max-width: 80ch; } summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 640; text-decoration: underline; text-underline-offset: 4px; } details p { padding-bottom: 10px; }
 
@@ -139,7 +139,7 @@ input:focus, textarea:focus { outline: 3px solid var(--or); outline-offset: 1px;
 #envoyer { margin-top: 10px; }
 .retour { font-weight: 620; } .retour:not(:empty) { margin-top: 12px; } .retour.erreur { color: #ffc0ab; } .retour.ok { color: var(--or); }
 .piege { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.ticket { display: grid; gap: 12px; } .numero { font: 700 30px/1 var(--titre); padding-right: 44px; } .numero strong { color: var(--or); font-weight: 700; }
+.ticket { display: grid; gap: 12px; } .numero { font: 700 30px/1 var(--titre); padding-right: 44px; } .numero strong { color: var(--or); font: 750 26px/1 var(--corps); }
 #image { width: 100%; height: auto; max-height: 46vh; object-fit: contain; border-radius: 16px; background: rgb(16 6 10 / .4); } .ticket .gestes { gap: 8px 12px; } .ticket .bouton { min-height: 48px; padding: 0 20px; }
 
 .bulle { position: fixed; z-index: 11; left: 0; top: 0; max-width: min(300px, calc(100vw - 32px)); padding: 14px 18px 13px; border-radius: 18px; pointer-events: none; }
@@ -164,6 +164,17 @@ dialog::backdrop { background: rgb(16 6 10 / .72); }
 @keyframes veillent { from { opacity: .45; } to { opacity: 1; } }
 .recueilli .guirlande { opacity: 0; }
 
+/* Le Père Noël */
+.noel-calque { position: fixed; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
+.santa, .traineau { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.santa img, .traineau img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 0 14px rgb(255 170 70 / .45)); }
+.santa { right: 84px; bottom: 16px; height: clamp(150px, 27vh, 270px); aspect-ratio: 4 / 5; transform-origin: 50% 100%; }
+.santa[data-chapitre="7"] { aspect-ratio: 1; height: clamp(170px, 32vh, 320px); }
+.santa[data-chapitre="8"] { right: auto; left: var(--marge); bottom: 52px; }
+.traineau { left: 0; top: 76px; width: clamp(190px, 24vw, 360px); aspect-ratio: 640 / 349; }
+.santa-mot { position: absolute; max-width: min(260px, calc(100vw - 24px)); padding: 10px 16px; border-radius: 16px; font-weight: 640; line-height: 1.3; }
+.paquet { position: absolute; width: 20px; height: 18px; margin: -9px 0 0 -10px; border-radius: 3px; background: linear-gradient(90deg, transparent 8px, #ffe9bd 8px 12px, transparent 12px), linear-gradient(transparent 7px, #ffe9bd 7px 11px, transparent 11px), var(--c); }
+
 /* Téléphone et portrait : le sapin en haut, les mots en bas */
 @media (max-width: 760px), (max-aspect-ratio: 86/100) {
   body { font-size: 16.5px; line-height: 1.48; }
@@ -172,8 +183,8 @@ dialog::backdrop { background: rgb(16 6 10 / .72); }
   .texte, #noel .texte { width: 100%; max-width: 560px; }
   h2 { font-size: clamp(33px, 9.6vw, 58px); }
   .texte > p { margin-top: 11px; max-width: 52ch; } .chapo { font-size: 16.5px; }
-  .barre { padding: calc(20px + env(safe-area-inset-top)) 14px 0; } .heure { font-size: 21px; padding: 0 11px; flex-direction: column; justify-content: center; gap: 1px; align-items: flex-start; } .heure small { border: 0; padding: 0; font-size: 11px; }
-  .texte > p.veille { margin: 0 0 6px; font-size: 13px; } .actions { gap: 8px; }
+  .barre { padding: calc(20px + env(safe-area-inset-top)) 14px 0; } .heure { font-size: 17px; padding: 0 11px; flex-direction: column; justify-content: center; gap: 1px; align-items: flex-start; } .heure small { border: 0; padding: 0; font-size: 10.5px; }
+  .texte > p.veille { margin: 0 0 6px; font-size: 13px; text-shadow: 0 1px 8px var(--encre), 0 0 4px var(--encre); } .actions { gap: 8px; }
   .verre { -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); }
   .faits { margin-top: 14px; border-radius: 15px; } .faits li { padding: 9px 15px; grid-template-columns: 6rem 1fr; gap: 12px; } .faits strong { font-size: 21px; }
   .etat { left: 22px; font-size: 11.5px; flex-wrap: wrap; gap: 0 9px; bottom: calc(13px + env(safe-area-inset-bottom)); }
@@ -181,9 +192,12 @@ dialog::backdrop { background: rgb(16 6 10 / .72); }
   .invite { left: 14px; right: 14px; width: auto; transform: none; bottom: auto; top: calc(68px + env(safe-area-inset-top)); gap: 10px; padding-left: 14px; } .invite p { flex: 1; } @keyframes monte { from { opacity: 0; transform: translateY(-30px); } }
   .atelier, .atelier.droite { left: 10px; right: 10px; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; transform: none; padding: 20px 20px 18px; max-height: calc(var(--haut) - 84px); border-radius: 24px; } .atelier h2 { font-size: 29px; } .atelier textarea { height: 78px; } label { margin-top: 6px; }
   #image { max-height: 40vh; } .ecrit .etat { opacity: 0; }
+  .santa, .santa[data-chapitre="8"] { left: auto; right: 6px; bottom: auto; top: 150px; height: 15vh; } .santa[data-chapitre="7"] { height: 17vh; }
+  .santa[data-chapitre="8"] { left: 6px; right: auto; }
+  .traineau { width: 46vw; }
 }
-@media (max-width: 380px) { #acces { font-size: 15px; } .bouton.petit { padding: 0 12px; } .bouton.petit .cauri { display: none; } }
+@media (max-width: 420px) { #acces { font-size: 15px; white-space: nowrap; } .bouton.petit { padding: 0 12px; } .bouton.petit .cauri { display: none; } }
 @media (max-height: 640px) and (max-width: 760px) { .faits { display: none; } body { font-size: 15.5px; } h2 { font-size: 30px; } }
 @media (max-height: 560px) and (min-aspect-ratio: 86/100) { .cadre { padding: 70px var(--marge) 34px; } #noel .texte { width: 340px; } h2 { font-size: 34px; } .texte > p { margin-top: 10px; } body { font-size: 15.5px; line-height: 1.42; } .faits { display: none; } .fin .texte { margin-right: 0; } .atelier.droite { right: var(--marge); } }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .traineau { left: auto; right: 84px; } *, ::before, ::after { transition-duration: .01ms !important; animation: none !important; } }
 @media (prefers-reduced-transparency: reduce) { .verre { background: #2a1118; -webkit-backdrop-filter: none; backdrop-filter: none; } }

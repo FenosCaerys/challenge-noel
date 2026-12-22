@@ -112,3 +112,9 @@ Three.js (3D), postprocessing (lueur et grain), GSAP et SplitText (textes posés
 - Porte du Non-Retour : https://www.slaverymonuments.org/items/show/1147
 - Palais royaux d'Abomey : https://whc.unesco.org/fr/list/323/ et https://en.wikipedia.org/wiki/Royal_Palaces_of_Abomey
 - Les deux statues sont sculptées en code d'après les photos officielles des monuments, qui ne sont pas dans ce dépôt. Ce sont des interprétations, pas des copies exactes. L'Amazone de Cotonou est une œuvre de Li Xiangqun.
+
+## La veillée et le Père Noël
+
+Un compte à rebours, des lampions et une ligne par chapitre racontent la veillée du 24 ; la cloche sonne à 22 h et à minuit quand le son est activé. Le Père Noël (`src/pere-noel.js`) salue, saute, lance des cadeaux et passe en traîneau : touche-le. Il ne paraît pas devant la Porte du Non-Retour.
+
+Images (`public/pere-noel/`) : [Openclipart](https://openclipart.org), domaine public (CC0), nos 312118, 328391, 212788 et 312281.
