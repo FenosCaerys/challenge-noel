@@ -188,7 +188,7 @@ function pickQuality(gl) {
 async function start() {
   const canvas = $('#scene'), gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
   if (!gl) return no3D(); const quality = pickQuality(gl); if (quality === 'soft') return no3D();
-  await Promise.all(['900 40px "Anybody Variable"', '800 40px "Big Shoulders Stencil Variable"', '600 40px "Host Grotesk Variable"', '500 40px "Martian Mono Variable"'].map((f) => document.fonts?.load(f, 'Bénin').catch(() => {}))); // les panneaux sont peints avec ces polices
+  await Promise.all(['900 40px "Anybody Variable"', '800 40px "Big Shoulders Stencil Variable"', '600 40px "Host Grotesk Variable"', '500 40px "Martian Mono Variable"', '400 40px Nickelodeon'].map((f) => document.fonts?.load(f, 'Bénin').catch(() => {}))); // les panneaux sont peints avec ces polices
   const [THREE, { createWorld, QUALITY }, { parseModel }, ...files] = await Promise.all([import('three'), import('./world/world.js'), import('./world/sites.js'), ...['amazone', 'guera', 'captif', 'pecheur'].map((n) => fetch(`./models/${n}.json`).then((r) => { if (!r.ok) throw new Error(n); return r.json(); }).then((j) => Uint8Array.from(atob(j.forme), (c) => c.charCodeAt(0)).buffer))]);
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true }), q = QUALITY[quality];
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
