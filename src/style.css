@@ -226,8 +226,8 @@ dialog::backdrop { background: rgb(16 6 10 / .72); }
   .invite { left: 14px; right: 14px; width: auto; transform: none; bottom: auto; top: calc(68px + env(safe-area-inset-top)); gap: 10px; padding-left: 14px; } .invite p { flex: 1; } @keyframes monte { from { opacity: 0; transform: translateY(-30px); } }
   .atelier, .atelier.droite { left: 10px; right: 10px; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; transform: none; padding: 20px 20px 18px; max-height: calc(var(--haut) - 84px); border-radius: 24px; } .atelier h2 { font-size: 29px; } .police-privee .atelier h2 { font-size: 36px; } .police-privee #voeux h2 { font-size: clamp(40px, 12vw, 64px); } .police-privee .carnet-tete h2 { font-size: 32px; } .police-privee #liste li { font-size: 24px; } .atelier textarea { height: 78px; } label { margin-top: 6px; }
   #image { max-height: 40vh; } .ecrit .etat { opacity: 0; }
-  .sapins { margin-top: 10px; } .sapins button { min-height: 40px; padding: 0 11px; font-size: 14px; }
-  .appel-cadeau { font-size: 14.5px; max-width: calc(100vw - 28px); white-space: normal; text-align: center; }
+  .sapins { margin-top: 10px; } .sapins button { min-height: 44px; padding: 0 11px; font-size: 14px; }
+  .appel-cadeau { font-size: 14.5px; width: max-content; max-width: calc(100vw - 28px); white-space: normal; text-align: center; }
   .santa, .santa[data-chapitre="8"] { left: auto; right: 6px; bottom: auto; top: 150px; height: 15vh; } .santa[data-chapitre="7"] { height: 17vh; }
   .santa[data-chapitre="8"] { left: 6px; right: auto; bottom: auto; top: 150px; height: 13vh; }
   .traineau { width: 46vw; }
@@ -237,3 +237,41 @@ dialog::backdrop { background: rgb(16 6 10 / .72); }
 @media (max-height: 560px) and (min-aspect-ratio: 86/100) { .cadre { padding: 70px var(--marge) 34px; } #noel .texte { width: 340px; } h2 { font-size: 34px; } .texte > p { margin-top: 10px; } body { font-size: 15.5px; line-height: 1.42; } .faits { display: none; } .fin .texte { margin-right: 0; } .atelier.droite { right: var(--marge); } }
 @media (prefers-reduced-motion: reduce) { .traineau { left: auto; right: 84px; } *, ::before, ::after { transition-duration: .01ms !important; animation: none !important; } }
 @media (prefers-reduced-transparency: reduce) { .verre { background: #2a1118; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* Tout en bas, le pied de page a la place : plus de Père Noël ni d'indice par-dessus */
+@media (max-width: 950px) { .au-pied .santa, .au-pied .indice { visibility: hidden; } }
+
+/* Petits téléphones debout : le texte de la fin se resserre pour laisser le sapin et les baluchons */
+@media (max-width: 760px) and (max-height: 700px) {
+  #voeux h2 { font-size: 30px; }
+  #voeux .texte p { font-size: 14px; line-height: 1.4; margin-top: 8px; }
+  #voeux .sapins { margin-top: 8px; padding: 4px; gap: 0; }
+  #voeux .sapins p { display: none; }
+  #voeux .gestes { margin-top: 8px; gap: 8px 18px; }
+}
+
+/* Téléphone couché */
+@media (orientation: landscape) and (max-height: 500px) {
+  #noel h1 { font-size: 44px; }
+  #noel .texte p { font-size: 14px; line-height: 1.4; margin-top: 8px; }
+  #voeux h2 { font-size: 32px; }
+  .etat { display: none; }
+  .sapins button { min-height: 44px; }
+}
+
+/* Écrans de 320 px : la barre du haut tient dans la largeur */
+@media (max-width: 359px) {
+  .barre { padding-inline: 8px; }
+  .barre .petit { font-size: 13px; padding-inline: 10px; }
+  #voeux .sapins button { padding: 0 9px; font-size: 13px; }
+}
+
+/* Petit écran au dernier chapitre : la place va aux baluchons */
+@media (max-width: 760px) and (max-height: 700px) { .santa[data-chapitre="8"] { visibility: hidden; } }
+
+/* Téléphone couché, clavier ouvert : le formulaire prend toute la hauteur, devant la barre */
+@media (orientation: landscape) and (max-height: 500px) {
+  .atelier, .atelier.droite { z-index: 14; top: 8px; bottom: auto; transform: none; max-height: calc(var(--haut, 100vh) - 16px); padding-block: 14px; }
+  .atelier h2 { font-size: 26px; }
+  .atelier textarea { height: 56px; }
+}

@@ -180,25 +180,40 @@ const reachable = () => world && desk.hidden && !book.open && !body.classList.co
 function placeGifts() {
   const on = reachable(); keys.hidden = !on;
   if (!on) { appel.hidden = true; return; }
-  let seen = 0, opened = 0;
+  // un baluchon caché derrière un texte ne se touche pas
+  const covers = $$('.texte, footer').map((e) => e.getBoundingClientRect()).filter((r) => r.bottom > 0 && r.top < innerHeight && r.width);
+  const behind = (a) => covers.some((r) => a.x > r.left - 8 && a.x < r.right + 8 && a.y > r.top - 6 && a.y < r.bottom);
+  let opened = 0; const shown = [];
   $$('button', keys).forEach((b, i) => {
     const a = world.gifts.spot(i), done = world.gifts.opened(i);
     if (done) opened++;
-    const cover = portrait() ? document.querySelector('#voeux .texte').getBoundingClientRect().top - 10 : innerHeight;
-    if (!a || done || a.y > cover) { b.hidden = true; return; }
-    seen++; b.hidden = false;
-    const s = Math.max(44, Math.min(72, a.r * 1.7));
-    b.style.width = b.style.height = `${Math.round(s)}px`;
-    b.style.transform = `translate(${Math.round(a.x)}px, ${Math.round(a.y)}px) translate(-50%, -50%)`;
+    b.hidden = !a || done || behind(a);
+    if (!b.hidden) shown.push({ b, x: a.x, y: a.y, s: Math.round(Math.max(44, Math.min(72, a.r * 1.7))) });
   });
+  // les cercles ne se marchent pas dessus : on les écarte de côté
+  shown.sort((u, v) => u.x - v.x);
+  for (let pass = 0; pass < 4; pass++) for (let i = 0; i < shown.length; i++) for (let k = i + 1; k < shown.length; k++) {
+    const u = shown[i], v = shown[k], gap = 46 - (v.x - u.x); if (gap > 0 && Math.abs(v.y - u.y) < 44) { u.x -= gap / 2; v.x += gap / 2; }
+  }
+  const column = covers.find((r) => r.left > innerWidth * 0.3), over = column ? Math.max(0, ...shown.map((it) => it.x + 24 - column.left)) : 0;
+  for (const it of shown) it.x -= over;
+  for (const it of shown) { it.x = clamp(it.x, 26, innerWidth - 26); it.b.style.width = it.b.style.height = `${it.s}px`; it.b.style.transform = `translate(${Math.round(it.x)}px, ${Math.round(it.y)}px) translate(-50%, -50%)`; }
   const lake = chosen === 'ganvie' && p >= 7.6;
-  appel.textContent = !world.gifts.midnight ? (lake ? 'Touche un baluchon dans une pirogue' : 'Touche un baluchon pour écouter') : opened === 6 ? '' : lake ? 'Touche un baluchon pour l’ouvrir' : 'Touche un baluchon pour l’ouvrir';
-  appel.hidden = !appel.textContent || !seen || held >= 0;
-  if (!appel.hidden && portrait()) {
-    const ys = $$('button', keys).filter((b) => !b.hidden).map((b) => +((b.style.transform.match(/translate\([\d.]+px, ([\d.]+)px\)/) || [])[1] || 0));
-    if (!ys.length) appel.hidden = true;
-    else { appel.style.top = `${Math.max(96, Math.min(...ys) - appel.offsetHeight - 36)}px`; appel.style.bottom = 'auto'; }
-  } else { appel.style.top = ''; appel.style.bottom = ''; }
+  appel.textContent = !world.gifts.midnight ? (lake ? 'Touche un baluchon dans une pirogue' : 'Touche un baluchon pour écouter') : opened === 6 ? '' : 'Touche un baluchon pour l’ouvrir';
+  appel.hidden = !appel.textContent || !shown.length || held >= 0;
+  appel.style.top = appel.style.bottom = appel.style.left = '';
+  if (!appel.hidden && (portrait() || innerWidth < 950)) { // sur petit écran, le mot se pose au-dessus des baluchons
+    const half = appel.offsetWidth / 2, mid = shown.reduce((t, it) => t + it.x, 0) / shown.length;
+    const floor = hint.hidden ? 76 : hint.getBoundingClientRect().bottom + 8, top = Math.min(...shown.map((it) => it.y - it.s / 2)) - appel.offsetHeight - 10;
+    if (top < floor) appel.hidden = true;
+    else {
+      let x = clamp(mid, half + 8, innerWidth - half - 8);
+      for (const r of covers) if (top + appel.offsetHeight > r.top && top < r.bottom && x + half > r.left && x - half < r.right) {
+        if (r.left >= half * 2 + 16) x = r.left - half - 8; else if (innerWidth - r.right >= half * 2 + 16) x = r.right + half + 8; else appel.hidden = true;
+      }
+      appel.style.left = `${x}px`; appel.style.top = `${top}px`; appel.style.bottom = 'auto';
+    }
+  }
 }
 const drop = () => { held = -1; found.hidden = true; };
 function follow() { // le mot suit son baluchon, ou l'objet qui en est sorti
@@ -247,7 +262,9 @@ function guide(now) {
   const w = !calm ? '' : p < 0.12 && !learned.defile ? 'defile' : !world ? '' : turnable() && !learned.sapin && (now - since < 9000 || hinted !== 'sapin') ? 'sapin' : (statue() === 'guera' || statue() === 'amazone') && Math.abs(p - Math.round(p)) < 0.16 && !learned.statue ? 'statue' : p > 7.8 && !learned.sapin ? 'sapin' : p > 7.8 && all.length && !learned.cauri ? 'cauri' : '';
   if (w !== hinted) { hinted = w; since = now; hint.hidden = true; } if (!w || !hint.hidden || now - since < (w === 'defile' ? 1100 : 1500)) return;
   let [g, t, x, y] = words[w], m = portrait();
-  if (w === 'sapin' && !m) { const a = world.cueAnchor(); x = clamp(a.x / innerWidth, 0.15, 0.42); y = clamp((a.y - 36) / innerHeight, 0.14, 0.48); } hint.dataset.geste = g; $('span', hint).textContent = t; hint.style.setProperty('--ix', (m ? 50 : x * 100) + '%'); hint.style.setProperty('--iy', m ? (w === 'defile' ? '15%' : '14%') : y * 100 + '%'); hint.hidden = false;
+  if (w === 'defile' && !m && innerHeight < 500) x = 0.56;
+  if (w === 'sapin' && !m) { const a = world.cueAnchor(); x = clamp(a.x / innerWidth, 0.15, 0.42); y = clamp((a.y - 36) / innerHeight, 0.14, 0.48); } hint.dataset.geste = g; $('span', hint).textContent = t; hint.style.setProperty('--ix', (m ? 50 : x * 100) + '%'); hint.style.setProperty('--iy', m ? `max(${w === 'defile' ? '15%, 92px' : '14%, 104px'})` : y * 100 + '%'); hint.hidden = false;
+  if (!m) { const half = hint.offsetWidth / 2 + 10; hint.style.setProperty('--ix', clamp(x * innerWidth, half, innerWidth - half) + 'px'); } // jamais coupé au bord
 }
 
 $('#son').addEventListener('click', async (e) => { const b = e.currentTarget; try { const on = await toggleSound(); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Couper le son' : 'Activer le son : le vent et Douce nuit'); } catch { b.hidden = true; } });
@@ -294,7 +311,7 @@ async function start() {
 
 // ---------- départ ----------
 measure(); drawCount();
-const loop = (now) => { lenis?.raf(now); const q = progress(); if (Math.abs(q - p) > 1e-5 || current < 0) { p = q; drawText(); } placeSanta(); deliver(); guide(now); follow(); changeTree(); placeGifts(); rives.hidden = !(world && p >= 7.6); requestAnimationFrame(loop); };
+const foot = $('footer'), loop = (now) => { lenis?.raf(now); const q = progress(); if (Math.abs(q - p) > 1e-5 || current < 0) { p = q; drawText(); } placeSanta(); deliver(); guide(now); follow(); changeTree(); placeGifts(); rives.hidden = !(world && p >= 7.6); body.classList.toggle('au-pied', foot.getBoundingClientRect().top < innerHeight - 40); requestAnimationFrame(loop); };
 requestAnimationFrame(loop); addEventListener('load', measure); document.fonts?.ready.then(measure);
 addEventListener('resize', () => { if (!world) { measure(); if (body.classList.contains('sans-3d')) poster(Math.round(p)); } });
 wishes.ready.then(() => { refresh(); if (wishes.shared) setInterval(() => { if (!document.hidden && p > 6) refresh(); }, 30000); });
