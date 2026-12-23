@@ -122,3 +122,7 @@ Images (`public/pere-noel/`) : [Openclipart](https://openclipart.org), domaine p
 ## Les baluchons
 
 Les six cadeaux du pied du sapin (`src/world/cadeaux.js`) frémissent. Avant minuit, un toucher ne donne qu'un indice ; à partir des vœux, le nœud se défait et chacun montre son contenu : voiture en fil de fer, tam-tam, adji, cerf-volant, pirogue, masque de Kaléta.
+
+## Le sapin de Ganvié
+
+Au dernier chapitre, un second sapin (`src/world/ganvie.js`) : tressé en paille sur pilotis, lanternes qui se reflètent dans le lac, cases au loin et pirogues qui portent les baluchons. Il a la silhouette du premier : les vœux y restent accrochés. Il n'est construit que lorsqu'on le choisit.

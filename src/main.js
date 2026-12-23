@@ -97,7 +97,7 @@ function drawText() {
   setWind(s.gust, p > 2.5 && p < 3.6 ? 1 : 0);
 }
 const poster = (i) => { $('#affiche').style.backgroundImage = `url(./affiches/${portrait() ? 'm' : 'd'}-${clamp(i, 0, 8)}.webp)`; };
-function no3D() { world = null; body.classList.remove('attente'); body.classList.add('sans-3d'); poster(Math.round(p)); [...waiting].forEach(land); }
+function no3D() { world = null; $('#sapins').hidden = true; body.classList.remove('attente'); body.classList.add('sans-3d'); poster(Math.round(p)); [...waiting].forEach(land); }
 
 // ---------- vœux ----------
 const form = $('#formulaire'), out = $('#retour'), bubble = $('#bulle'), book = $('#carnet'), desk = $('#atelier'), ticket = $('#ticket'), invite = $('#invite');
@@ -159,6 +159,19 @@ function show(i, ms = 0) { shown = i; world.setHover(i); hideAt = ms ? performan
 function hide() { shown = -1; world?.setHover(-1); bubble.hidden = true; }
 function moveBubble() { const s = world.screenOf(shown), w = bubble.offsetWidth, h = bubble.offsetHeight; bubble.style.transform = `translate(${Math.round(clamp(s.x - 14, 16, innerWidth - w - 16))}px,${Math.round(s.y - h - 22 < 70 ? s.y + 26 : s.y - h - 22)}px)`; }
 
+// ---------- d'un sapin à l'autre ----------
+let chosen = 'plage', shownTree = 'plage', swapping = false;
+const curtain = $('#rideau');
+function changeTree() { // le choix ne vaut qu'au dernier chapitre ; en remontant la nuit, on retrouve le chantier
+  const want = world && p >= 7.6 ? chosen : 'plage'; if (!world || swapping || want === shownTree) return;
+  swapping = true; drop(); hide();
+  const swap = () => { shownTree = want; world.setTree(want); };
+  if (reduced) { swap(); swapping = false; return; }
+  curtain.classList.add('tire');
+  setTimeout(() => { swap(); setTimeout(() => { curtain.classList.remove('tire'); swapping = false; }, 120); }, 470);
+}
+$$('#sapins button').forEach((b) => b.addEventListener('click', () => { chosen = b.dataset.sapin; $$('#sapins button').forEach((o) => o.setAttribute('aria-pressed', o === b)); chime(); }));
+
 // ---------- les baluchons du pied du sapin ----------
 const found = $('#trouvaille'), keys = $('#baluchons');
 let held = -1, heldUntil = 0, pressed = null;
@@ -210,8 +223,8 @@ function guide(now) {
   const gift = world && !learned.cadeau && reachable() && Math.abs(p - Math.round(p)) < 0.16 ? world.gifts.restless : -1;
   const w = !calm ? '' : p < 0.12 && !learned.defile ? 'defile' : !world ? '' : turnable() && !learned.sapin && (now - since < 9000 || hinted !== 'sapin') ? 'sapin' : gift >= 0 ? 'cadeau' : (statue() === 'guera' || statue() === 'amazone') && Math.abs(p - Math.round(p)) < 0.16 && !learned.statue ? 'statue' : p > 7.8 && !learned.sapin ? 'sapin' : p > 7.8 && all.length && !learned.cauri ? 'cauri' : '';
   if (w !== hinted) { hinted = w; since = now; hint.hidden = true; } if (!w || !hint.hidden || now - since < (w === 'defile' ? 1100 : 1500)) return;
-  let [g, t, x, y] = words[w], m = portrait(); const at = w === 'cadeau' && world.gifts.spot(gift); if (at) { x = clamp(at.x / innerWidth, 0.18, 0.82); y = clamp((m ? at.y - at.r - 30 : at.y + at.r + 30) / innerHeight, 0.1, 0.93); }
-  if (w === 'sapin' && !m) { const a = world.cueAnchor(); x = clamp(a.x / innerWidth, 0.15, 0.5); y = clamp((a.y + 46) / innerHeight, 0.12, 0.9); } hint.dataset.geste = g; $('span', hint).textContent = t; hint.style.setProperty('--ix', (m && !at ? 50 : x * 100) + '%'); hint.style.setProperty('--iy', m && !at ? (w === 'defile' ? '15%' : '14%') : y * 100 + '%'); hint.hidden = false;
+  let [g, t, x, y] = words[w], m = portrait(); const at = w === 'cadeau' && world.gifts.spot(gift); if (at) { x = clamp(at.x / innerWidth, 0.18, 0.82); if (m) x = 0.5; y = clamp((m ? at.y - at.r - 30 : at.y + at.r + 30) / innerHeight, 0.1, 0.93); }
+  if (w === 'sapin' && !m) { const a = world.cueAnchor(); x = clamp(a.x / innerWidth, 0.15, 0.5); y = clamp((a.y + 46) / innerHeight, 0.12, 0.9); } hint.dataset.geste = g; $('span', hint).textContent = t; hint.style.setProperty('--ix', (m ? 50 : x * 100) + '%'); hint.style.setProperty('--iy', m && !at ? (w === 'defile' ? '15%' : '14%') : y * 100 + '%'); hint.hidden = false;
 }
 
 $('#son').addEventListener('click', async (e) => { const b = e.currentTarget; try { const on = await toggleSound(); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Couper le son' : 'Activer le son : le vent et Douce nuit'); } catch { b.hidden = true; } });
@@ -241,7 +254,7 @@ async function start() {
   let lastW = innerWidth, lastH = innerHeight;
   addEventListener('resize', () => { const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName); if (innerWidth === lastW && (typing || Math.abs(innerHeight - lastH) < 160)) return; lastW = innerWidth; lastH = innerHeight; size(); measure(); });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); no3D(); });
-  world = w; w.setWishCount(all.length); santa.setCloth([0, 1, 2].map((k) => pagne(k).image.toDataURL('image/jpeg', 0.8))); let t = 0, prev = performance.now(), slow = 0, n = 0, sum = 0, eased = p;
+  world = w; $('#sapins').hidden = false; w.setWishCount(all.length); santa.setCloth([0, 1, 2].map((k) => pagne(k).image.toDataURL('image/jpeg', 0.8))); let t = 0, prev = performance.now(), slow = 0, n = 0, sum = 0, eased = p;
   const frame = (now) => {
     if (world !== w) return; requestAnimationFrame(frame); if (document.hidden) { prev = now; return; }
     const raw = now - prev, dt = Math.min(0.12, raw / 1000); prev = now; t += dt;
@@ -258,7 +271,7 @@ async function start() {
 
 // ---------- départ ----------
 measure(); drawCount();
-const loop = (now) => { lenis?.raf(now); const q = progress(); if (Math.abs(q - p) > 1e-5 || current < 0) { p = q; drawText(); } placeSanta(); deliver(); guide(now); follow(); if (keys.hidden === !!reachable()) keys.hidden = !reachable(); requestAnimationFrame(loop); };
+const loop = (now) => { lenis?.raf(now); const q = progress(); if (Math.abs(q - p) > 1e-5 || current < 0) { p = q; drawText(); } placeSanta(); deliver(); guide(now); follow(); changeTree(); if (keys.hidden === !!reachable()) keys.hidden = !reachable(); requestAnimationFrame(loop); };
 requestAnimationFrame(loop); addEventListener('load', measure); document.fonts?.ready.then(measure);
 addEventListener('resize', () => { if (!world) { measure(); if (body.classList.contains('sans-3d')) poster(Math.round(p)); } });
 wishes.ready.then(() => { refresh(); if (wishes.shared) setInterval(() => { if (!document.hidden && p > 6) refresh(); }, 30000); });

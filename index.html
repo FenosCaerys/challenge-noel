@@ -130,6 +130,7 @@
           <h2>Il manque ton cauri</h2>
           <p>Écris un vœu. Il reçoit un numéro, s’accroche au sapin, et tu repars avec son image à partager.</p>
           <p class="gestes"><button class="bouton" type="button" data-voeu aria-controls="atelier">Écrire mon vœu</button><button class="lien" id="lire" type="button">Lire les vœux</button></p>
+          <div id="sapins" class="sapins" role="group" aria-label="Choisir le sapin" hidden><button type="button" data-sapin="plage" aria-pressed="true">Sapin de la plage</button><button type="button" data-sapin="ganvie" aria-pressed="false">Sapin de Ganvié</button></div>
           <p class="compte"><strong id="total">0</strong> <span id="total-mot">vœu sur le sapin</span></p>
         </div>
       </div>
@@ -137,7 +138,7 @@
         <p>Un projet d’Alan OROU N’GOBI pour le Christmas Dev Challenge 2026.</p>
         <details><summary>Sources et fabrication</summary>
           <p>Lieux : <a href="https://www.gouv.bj/attraction/monument-amazone/" rel="noopener">gouvernement du Bénin</a>, <a href="https://whc.unesco.org/fr/list/323/" rel="noopener">UNESCO</a>, <a href="https://www.slaverymonuments.org/items/show/1147" rel="noopener">Slavery Monuments</a>. Prix : <a href="https://www.bie-paris.org/site/en/news-announcements/world-expo/bie-day-ceremony-of-prizes-and-awards-at-expo-2025-osaka-kansai" rel="noopener">Bureau international des Expositions</a>, <a href="https://50in5.net/winners-of-inaugural-50-in-5-awards-recognised-for-impact-collaboration-and-leadership-in-digital-public-infrastructure/" rel="noopener">50-in-5</a>, <a href="https://www.gouv.bj/article/3729/" rel="noopener">Africa Tourism Awards</a>. Dates : <a href="https://www.gouv.bj/article/3788/vodun-days-2027-semaine-celebration-transmission-rayonnement-patrimoine-vodun-ouidah/" rel="noopener">Vodun Days</a>, <a href="https://critikmag.com/weloveya-2026-billetterie-en-ligne/" rel="noopener">WeLovEya</a>.</p>
-          <p>Le sapin, la grue, les panneaux, les pagnes et les calebasses sont dessinés en code, sans photo ni modèle importé. Les deux statues sont des interprétations sculptées en code d’après les photos officielles des monuments de Cotonou ; celui de l’Amazone est une œuvre de Li Xiangqun. Polices libres : Mountains of Christmas, Big Shoulders Stencil, Host Grotesk, Martian Mono. Musique : « Douce nuit », Franz Xaver Gruber, 1818. Père Noël : dessins du domaine public (CC0) d’<a href="https://openclipart.org/detail/312281" rel="noopener">Openclipart</a> (nos <a href="https://openclipart.org/detail/312118" rel="noopener">312118</a>, <a href="https://openclipart.org/detail/328391" rel="noopener">328391</a>, <a href="https://openclipart.org/detail/212788" rel="noopener">212788</a>, 312281).</p></details>
+          <p>Le sapin, la grue, les panneaux, les pagnes et les calebasses sont dessinés en code, sans photo ni modèle importé. Les deux statues sont des interprétations sculptées en code d’après les photos officielles des monuments de Cotonou ; celui de l’Amazone est une œuvre de Li Xiangqun. Le sapin de Ganvié, sa natte, ses lanternes et les cases sur pilotis sont eux aussi dessinés en code. Polices libres : Mountains of Christmas, Big Shoulders Stencil, Host Grotesk, Martian Mono. Musique : « Douce nuit », Franz Xaver Gruber, 1818. Père Noël : dessins du domaine public (CC0) d’<a href="https://openclipart.org/detail/312281" rel="noopener">Openclipart</a> (nos <a href="https://openclipart.org/detail/312118" rel="noopener">312118</a>, <a href="https://openclipart.org/detail/328391" rel="noopener">328391</a>, <a href="https://openclipart.org/detail/212788" rel="noopener">212788</a>, 312281).</p></details>
       </footer>
     </section>
   </main>
@@ -176,6 +177,7 @@
 
   <div id="bulle" class="bulle verre" role="status" hidden><p></p><span></span></div>
 
+  <div id="rideau" class="rideau" aria-hidden="true"></div>
   <div id="trouvaille" class="bulle verre trouvaille" role="status" hidden><p><strong></strong><span></span></p></div>
   <div id="baluchons" class="baluchons" role="group" aria-label="Les baluchons au pied du sapin" hidden></div>
 

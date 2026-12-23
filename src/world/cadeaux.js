@@ -105,11 +105,11 @@ export function createGifts(glowMap, { reduced = false } = {}) {
     const body = new THREE.Mesh(geo.b, cloth), knot = new THREE.Mesh(geo.knot, cloth); knot.position.y = 0.91;
     const flaps = [0, 1, 2, 3].map((n) => { const side = new THREE.Group(); side.rotation.y = n * Math.PI / 2; const m = new THREE.Mesh(geo.flap, cloth); m.position.set(0, 0.03 + n * 0.003, 0.44); m.visible = false; side.add(m); g.add(side); return m; });
     const light = glow(); light.position.y = 0.55; g.add(body, knot, light); group.add(g);
-    return { i, g, s, x, z, body, knot, flaps, light, cloth, open: 0, wanted: false, show: 0, until: 0, shake: -9, item: null, halo: null };
+    return { i, g, s, x, y: 0, z, home: { x, y: 0, z, s, r }, body, knot, flaps, light, cloth, open: 0, wanted: false, show: 0, until: 0, shake: -9, item: null, halo: null };
   });
 
   const P = V(0, 0, 0), D = V(0, 0, 0);
-  let now = 0, midnight = false, cam = null, W = 1, H = 1, next = 2.5, hover = -1, restless = -1, wave = false;
+  let now = 0, midnight = false, cam = null, W = 1, H = 1, next = 2.5, hover = -1, restless = -1, wave = false, seat = null;
   const shake = (i, delay = 0) => { list[i].shake = now + delay; };
   const build = (it) => {
     const m = BUILD[it.i](), box = new THREE.Box3().setFromObject(m.o), size = box.getSize(V(0, 0, 0)), c = box.getCenter(V(0, 0, 0)), k = 1 / Math.max(size.x, size.y, size.z);
@@ -123,7 +123,7 @@ export function createGifts(glowMap, { reduced = false } = {}) {
     if (!cam) return null; const it = list[i];
     // derrière la calebasse seulement : ceux des côtés restent à portée
     if ((it.x * cam.position.x + it.z * cam.position.z) / (Math.hypot(it.x, it.z) * Math.hypot(cam.position.x, cam.position.z)) < -0.65) return null;
-    D.set(it.x, it.s * 0.4, it.z); const d = D.distanceTo(cam.position), a = project(D);
+    D.set(it.x, it.y + it.s * 0.4, it.z); const d = D.distanceTo(cam.position), a = project(D);
     if (a.z > 1 || a.x < 8 || a.x > W - 8 || a.y < 70 || a.y > H - 8) return null;
     return { x: a.x, y: a.y, r: Math.max(24, (it.s * 0.62 / (d * Math.tan(cam.fov * Math.PI / 360))) * H * 0.5) };
   };
@@ -136,10 +136,11 @@ export function createGifts(glowMap, { reduced = false } = {}) {
       if (midnight && !was && !wave) { wave = true; [5, 0, 1, 4, 2, 3].forEach((i, k) => shake(i, 0.4 + k * 0.16)); } if (p < 7) wave = false;
       if (!reduced && time > next) { next = time + 2.4 + Math.random() * 1.6; const c = list.filter((it) => !it.wanted && spot(it.i)); if (c.length) { restless = c[(Math.random() * c.length) | 0].i; shake(restless); } }
       for (const it of list) {
+        const at = seat ? seat(it.i) : it.home; it.x = at.x; it.y = at.y; it.z = at.z; it.s = at.s; it.g.position.set(it.x, it.y, it.z); it.g.scale.setScalar(it.s);
         const age = time - it.shake, k = age > 0 && age < 0.9 && !reduced ? Math.sin(age / 0.9 * Math.PI) : 0;
         it.open += ((it.wanted ? 1 : 0) - it.open) * Math.min(1, dt * (reduced ? 60 : 3.2));
         const o = it.open, e = smooth(0.15, 0.9, o);
-        it.g.position.y = k * 0.16 * Math.abs(Math.sin(age * 13));
+        it.g.position.y = it.y + k * 0.16 * Math.abs(Math.sin(age * 13));
         it.g.rotation.z = k * 0.14 * Math.sin(age * 34);
         const swell = 1 + k * 0.05 + (hover === it.i && !it.wanted ? 0.07 : 0);
         it.body.scale.set(swell * lerp(1, 0.86, e), swell * lerp(1, 0.07, e), swell * lerp(1, 0.86, e));
@@ -155,7 +156,7 @@ export function createGifts(glowMap, { reduced = false } = {}) {
         const u = smooth(0, 1, it.show), there = smooth(0.35, 1, o);
         it.item.visible = there > 0.01; if (!it.item.visible) continue;
         const d = cam.position.distanceTo(it.g.position), big = d * Math.tan(cam.fov * Math.PI / 360) * (W < H ? 0.36 : 0.46);
-        D.set(it.x, it.s * 0.38, it.z); P.copy(D); P.y += it.s * 0.6 + big * 0.85; P.lerp(cam.position, 0.55 * u); // au premier plan, même taille à l'écran
+        D.set(it.x, it.y + it.s * 0.38, it.z); P.copy(D); P.y += it.s * 0.6 + big * 0.85; P.lerp(cam.position, 0.55 * u); // au premier plan, même taille à l'écran
         it.item.position.lerpVectors(D, P, u); it.item.scale.setScalar(Math.max(0.001, lerp(it.s * 0.8, big * 0.45, u) * there));
         it.item.quaternion.copy(cam.quaternion); it.halo.material.opacity = 0.3 * u; it.shade.material.opacity = 0.82 * u; it.anim(reduced ? 0 : time);
       }
@@ -172,6 +173,8 @@ export function createGifts(glowMap, { reduced = false } = {}) {
     // où poser le mot : au-dessus de l'objet montré, sinon du baluchon
     anchor(i) { const it = list[i]; if (it.item?.visible && it.until > now) { const a = project(it.item.position); const r = (it.item.scale.x * 0.55 / (cam.position.distanceTo(it.item.position) * Math.tan(cam.fov * Math.PI / 360))) * H * 0.5; return { x: a.x, top: a.y - r, bottom: a.y + r }; } const a = spot(i); return a && { x: a.x, top: a.y - a.r, bottom: a.y + a.r }; },
     setHover(i) { hover = i; },
+    // ailleurs qu'au pied du sapin (les pirogues de Ganvié)
+    seat(fn) { seat = fn; list.forEach((it) => { it.until = 0; it.show = 0; }); },
     hop() { list.forEach((_, i) => shake(i, i * 0.09)); },
     // le baluchon à montrer pour faire comprendre le geste
     get restless() { if (restless >= 0 && spot(restless) && !list[restless].wanted) return restless; return list.findIndex((it) => !it.wanted && spot(it.i)); },

@@ -8,6 +8,7 @@ import { createSites, createGate, createPirogue, createFishers } from './sites.j
 import { createEnvironment } from './environment.js';
 import { createGifts } from './cadeaux.js';
 import { createTurnCue } from './manege.js';
+import { createGanvie } from './ganvie.js';
 import { storyAt, SHOTS } from './story.js';
 
 export const QUALITY = {
@@ -44,6 +45,16 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
   scene.add(env.group, tree.group, orn.group, sites.niches, gate, fishers.group, ...boats, crane.group, plan.group, plan.paper, signs.group);
   const gifts = createGifts(orn.flare.material.map, { reduced }); scene.add(gifts.group, gifts.items);
   const cue = createTurnCue({ reduced }); scene.add(cue.group);
+  // le deuxième sapin n'est construit que si on le demande
+  let ganvie = null, onLake = false;
+  const beach = () => [tree.group, orn.group, sites.niches, fishers.group, ...boats, env.sand, env.sea];
+  const setTree = (name) => {
+    onLake = name === 'ganvie';
+    if (onLake && !ganvie) { ganvie = createGanvie(q, orn.flare.material.map); scene.add(ganvie.group); }
+    if (ganvie) ganvie.group.visible = onLake;
+    for (const o of beach()) o.visible = !onLake;
+    gifts.seat(onLake ? ganvie.seat : null);
+  };
   const homes = NICHES.map((k) => sites.items[k.key].group.position.clone());
 
   // --- vœux : de grands cauris suspendus à leur fil ---
@@ -101,6 +112,7 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
     const sk = smooth(9.6, 10.8, s.grow); orn.star.scale.setScalar(Math.max(0.0001, sk)); orn.star.rotation.y = Math.sin(time * 0.25) * 0.35; orn.star.visible = sk > 0.01;
     if (s.build) { const e = 1 - smooth(0, 0.85, s.star); orn.star.scale.setScalar(s.star > 0.005 ? 1 : 0.0001); orn.star.position.y = 10.42 + e * 2.6; orn.star.visible = s.star > 0.005; } else orn.star.position.y = 10.42;
     tree.trunk.scale.y = clamp(((s.build ? [0.35, 2.6, 4.8, 6.7, 8.4, 9.6][Math.floor(s.stage + 0.04)] : s.grow) + 0.45) / 9.65, 0.1, 1);
+    if (onLake) ganvie.update(time, reduced);
     const atGate = smooth(2.45, 2.95, p) * (1 - smooth(3.1, 3.7, p)); gate.visible = p < 4.2;
     const nearest = clamp(Math.round(p) - 4, 0, 2);
 
@@ -115,6 +127,8 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
       it.group.rotation.z = Math.sin(time * 0.7 + i * 2) * 0.012; if (k.key !== 'abomey') it.subject.rotation.y = Math.sin(time * 0.22 + i) * 0.1 * near + (par.x * 0.25) * near + (yaw[k.key] || 0);
     });
 
+    if (onLake) { lamps.forEach((l) => { l.intensity = 0; }); const l = lamps[0]; l.position.set(2.2, 2.2, 4.6); l.color.set('#ffb267'); l.distance = 16; l.decay = 1.4; l.intensity = 16; }
+
     if (atGate > 0) { const l = lamps[0]; l.position.copy(GATE); l.color.set('#ffc58a'); l.distance = 26; l.decay = 1.3; l.intensity = 34 * atGate; }
 
     fishers.men.position.x = -0.05 + 0.05 * Math.sin(time * 1.1) * (reduced ? 0 : 1); fishers.halo.material.opacity = 0.42 + 0.06 * Math.sin(time * 5.3) * Math.sin(time * 1.9);
@@ -122,14 +136,14 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
     // caméra
     focus += (focusTo - focus) * Math.min(1, dt * 3.2); if (faceTo !== null) spin += (faceTo - spin) * Math.min(1, dt * 2.4);
     const full = portrait ? [0.5, 0.47, 0.98, 0.78] : s.region, [cx, cy, rw, rh] = s.region.map((v, j) => lerp(v, full[j], smooth(0, 1, focus))), tan = Math.tan((camera.fov * Math.PI) / 360);
-    const r = Math.max(s.h / (2 * tan * rh), s.w / (2 * tan * camera.aspect * rw));
+    const r = Math.max((onLake ? s.h + 3.4 : s.h) / (2 * tan * rh), (onLake && portrait ? s.w + 4.2 : s.w) / (2 * tan * camera.aspect * rw));
     par.x += (par.tx - par.x) * Math.min(1, dt * 2.2); par.y += (par.ty - par.y) * Math.min(1, dt * 2.2);
-    tg.fromArray(s.t);
+    tg.fromArray(s.t); if (onLake) tg.y -= portrait ? 2.1 : 1.7; // on prend un peu de hauteur : le lac et ses reflets
     for (const sh of SHOTS) if (sh.niche !== undefined) { // vise le centre exact de la calebasse
       const wgt = clamp(1 - Math.abs(p - SHOTS.indexOf(sh)) / 0.8); if (wgt > 0) { const k = NICHES[sh.niche]; V.copy(homes[sh.niche]); V.y += 0.12; tg.lerp(V, smooth(0, 1, wgt) * (1 - (s.recul || 0))); }
     }
     const sway = reduced ? 0 : 1;
-    const nudge = cue.update(time, dt, s.az, spin), az = s.az + (par.x * 0.09 + Math.sin(time * 0.13) * 0.025) * sway + spin + nudge, el = s.el + (par.y * 0.04 + Math.sin(time * 0.17) * 0.008) * sway;
+    const nudge = cue.update(time, dt, s.az, spin), az = s.az + (par.x * 0.09 + Math.sin(time * 0.13) * 0.025) * sway + spin + nudge, el = s.el + (onLake ? 0.14 : 0) + (par.y * 0.04 + Math.sin(time * 0.17) * 0.008) * sway;
     dirv.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     camera.position.copy(tg).addScaledVector(dirv, r); camera.position.y = Math.max(0.75, camera.position.y); camera.lookAt(tg);
     camera.setViewOffset(W, H, (0.5 - cx) * W, (0.5 - cy) * H, W, H);
@@ -175,5 +189,5 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
       }
     };
   };
-  return { gifts, cue, cueAnchor: () => cue.anchor(camera, W, H), scene, camera, update, resize, pick, setHover, screenOf, setWishCount, hang, get slots() { return slots.length; }, get state() { return last; }, parallax: (x, y) => { par.tx = x; par.ty = y; }, focus: (on) => { focusTo = on ? 1 : 0; }, turn: (d) => { faceTo = null; spin += d; }, turnStatue: (k, d) => { yaw[k] = (yaw[k] || 0) + d; }, restStatues: (dt, keep) => { for (const k in yaw) if (k !== keep) yaw[k] += (Math.round(yaw[k] / 6.28319) * 6.28319 - yaw[k]) * Math.min(1, dt * 1.5); }, skipIntro: () => { intro = 2; }, get intro() { return intro; }, get spin() { return spin; }, relax: (dt, on) => { if (on) { faceTo = null; focusTo = 0; } if (on) spin += (Math.round(spin / 6.28319) * 6.28319 - spin) * Math.min(1, dt * 1.6); }, info: () => ({ twigs: tree.count, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }) };
+  return { setTree, gifts, cue, cueAnchor: () => cue.anchor(camera, W, H), scene, camera, update, resize, pick, setHover, screenOf, setWishCount, hang, get slots() { return slots.length; }, get state() { return last; }, parallax: (x, y) => { par.tx = x; par.ty = y; }, focus: (on) => { focusTo = on ? 1 : 0; }, turn: (d) => { faceTo = null; spin += d; }, turnStatue: (k, d) => { yaw[k] = (yaw[k] || 0) + d; }, restStatues: (dt, keep) => { for (const k in yaw) if (k !== keep) yaw[k] += (Math.round(yaw[k] / 6.28319) * 6.28319 - yaw[k]) * Math.min(1, dt * 1.5); }, skipIntro: () => { intro = 2; }, get intro() { return intro; }, get spin() { return spin; }, relax: (dt, on) => { if (on) { faceTo = null; focusTo = 0; } if (on) spin += (Math.round(spin / 6.28319) * 6.28319 - spin) * Math.min(1, dt * 1.6); }, info: () => ({ twigs: tree.count, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }) };
 }
