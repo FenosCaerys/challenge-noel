@@ -7,6 +7,7 @@ import { createOrnaments, cauriGeometry, cauriMaterial } from './ornaments.js';
 import { createSites, createGate, createPirogue, createFishers } from './sites.js';
 import { createEnvironment } from './environment.js';
 import { createGifts } from './cadeaux.js';
+import { createTurnCue } from './manege.js';
 import { storyAt, SHOTS } from './story.js';
 
 export const QUALITY = {
@@ -42,6 +43,7 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
   const crane = createCrane(orn.flare.material.map), plan = createPlan(q), signs = createSigns(q);
   scene.add(env.group, tree.group, orn.group, sites.niches, gate, fishers.group, ...boats, crane.group, plan.group, plan.paper, signs.group);
   const gifts = createGifts(orn.flare.material.map, { reduced }); scene.add(gifts.group, gifts.items);
+  const cue = createTurnCue({ reduced }); scene.add(cue.group);
   const homes = NICHES.map((k) => sites.items[k.key].group.position.clone());
 
   // --- vœux : de grands cauris suspendus à leur fil ---
@@ -127,7 +129,7 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
       const wgt = clamp(1 - Math.abs(p - SHOTS.indexOf(sh)) / 0.8); if (wgt > 0) { const k = NICHES[sh.niche]; V.copy(homes[sh.niche]); V.y += 0.12; tg.lerp(V, smooth(0, 1, wgt) * (1 - (s.recul || 0))); }
     }
     const sway = reduced ? 0 : 1;
-    const az = s.az + (par.x * 0.09 + Math.sin(time * 0.13) * 0.025) * sway + spin, el = s.el + (par.y * 0.04 + Math.sin(time * 0.17) * 0.008) * sway;
+    const nudge = cue.update(time, dt, s.az, spin), az = s.az + (par.x * 0.09 + Math.sin(time * 0.13) * 0.025) * sway + spin + nudge, el = s.el + (par.y * 0.04 + Math.sin(time * 0.17) * 0.008) * sway;
     dirv.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     camera.position.copy(tg).addScaledVector(dirv, r); camera.position.y = Math.max(0.75, camera.position.y); camera.lookAt(tg);
     camera.setViewOffset(W, H, (0.5 - cx) * W, (0.5 - cy) * H, W, H);
@@ -173,5 +175,5 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
       }
     };
   };
-  return { gifts, scene, camera, update, resize, pick, setHover, screenOf, setWishCount, hang, get slots() { return slots.length; }, get state() { return last; }, parallax: (x, y) => { par.tx = x; par.ty = y; }, focus: (on) => { focusTo = on ? 1 : 0; }, turn: (d) => { faceTo = null; spin += d; }, turnStatue: (k, d) => { yaw[k] = (yaw[k] || 0) + d; }, restStatues: (dt, keep) => { for (const k in yaw) if (k !== keep) yaw[k] += (Math.round(yaw[k] / 6.28319) * 6.28319 - yaw[k]) * Math.min(1, dt * 1.5); }, skipIntro: () => { intro = 2; }, get intro() { return intro; }, get spin() { return spin; }, relax: (dt, on) => { if (on) { faceTo = null; focusTo = 0; } if (on) spin += (Math.round(spin / 6.28319) * 6.28319 - spin) * Math.min(1, dt * 1.6); }, info: () => ({ twigs: tree.count, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }) };
+  return { gifts, cue, cueAnchor: () => cue.anchor(camera, W, H), scene, camera, update, resize, pick, setHover, screenOf, setWishCount, hang, get slots() { return slots.length; }, get state() { return last; }, parallax: (x, y) => { par.tx = x; par.ty = y; }, focus: (on) => { focusTo = on ? 1 : 0; }, turn: (d) => { faceTo = null; spin += d; }, turnStatue: (k, d) => { yaw[k] = (yaw[k] || 0) + d; }, restStatues: (dt, keep) => { for (const k in yaw) if (k !== keep) yaw[k] += (Math.round(yaw[k] / 6.28319) * 6.28319 - yaw[k]) * Math.min(1, dt * 1.5); }, skipIntro: () => { intro = 2; }, get intro() { return intro; }, get spin() { return spin; }, relax: (dt, on) => { if (on) { faceTo = null; focusTo = 0; } if (on) spin += (Math.round(spin / 6.28319) * 6.28319 - spin) * Math.min(1, dt * 1.6); }, info: () => ({ twigs: tree.count, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }) };
 }
