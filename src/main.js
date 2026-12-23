@@ -10,7 +10,7 @@ import Lenis from 'lenis';
 import { storyAt, SHOTS } from './world/story.js';
 import * as wishes from './wishes/store.js';
 import { drawTicket, toFile, save } from './wishes/image.js';
-import { toggleSound, setWind, chime, toll } from './audio.js';
+import { toggleSound, setWind, chime, toll, rattle } from './audio.js';
 import { createSanta } from './pere-noel.js';
 
 gsap.registerPlugin(SplitText);
@@ -47,7 +47,7 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------- la veillée ----------
-const santa = createSanta({ reduced });
+const santa = createSanta({ reduced, onGifts: () => world?.gifts.hop() });
 const placeSanta = () => santa.show(Math.round(p), body.classList.contains('ecrit') || body.classList.contains('accroche') || (p > 2.45 && p < 3.55) || Math.abs(p - Math.round(p)) > 0.3 || (portrait() && !$('#invite').hidden));
 $('#guirlande').innerHTML = Array.from({ length: Math.round(clamp(innerWidth / 90, 6, 18)) }, (_, i) => `<i style="--c:${['#ffb14d', '#2fc27a', '#ff5a3c', '#ffe08a'][i % 4]};--d:-${(i * 0.7) % 2.8}s"></i>`).join('');
 
@@ -159,14 +159,38 @@ function show(i, ms = 0) { shown = i; world.setHover(i); hideAt = ms ? performan
 function hide() { shown = -1; world?.setHover(-1); bubble.hidden = true; }
 function moveBubble() { const s = world.screenOf(shown), w = bubble.offsetWidth, h = bubble.offsetHeight; bubble.style.transform = `translate(${Math.round(clamp(s.x - 14, 16, innerWidth - w - 16))}px,${Math.round(s.y - h - 22 < 70 ? s.y + 26 : s.y - h - 22)}px)`; }
 
+// ---------- les baluchons du pied du sapin ----------
+const found = $('#trouvaille'), keys = $('#baluchons');
+let held = -1, heldUntil = 0, pressed = null;
+const reachable = () => world && desk.hidden && !book.open && !body.classList.contains('accroche') && ((p > 0.85 && p < 2.35) || p >= 7.6);
+const drop = () => { held = -1; found.hidden = true; };
+function follow() { // le mot suit son baluchon, ou l'objet qui en est sorti
+  if (held < 0) return; const a = reachable() && world.gifts.anchor(held); if (!a || performance.now() > heldUntil) return drop();
+  const w = found.offsetWidth, h = found.offsetHeight, y = a.top - h - 12 > 74 ? a.top - h - 12 : a.bottom + 10;
+  found.style.transform = `translate(${Math.round(clamp(a.x - w / 2, 12, innerWidth - w - 12))}px,${Math.round(clamp(y, 74, innerHeight - h - 8))}px)`;
+}
+function unwrap(i) {
+  if (!reachable()) return;
+  const r = world.gifts.tap(i); learned.cadeau = true; hide(); held = i; heldUntil = performance.now() + (r.opened ? 7000 : 3200);
+  $('strong', found).textContent = r.titre; $('span', found).textContent = r.count === 6 ? `${r.mot} Les six sont ouverts, joyeux Noël !` : r.mot; found.hidden = false; follow();
+  if (r.opened) { chime(); if (r.count === 6) world.gifts.hop(); } else rattle(i);
+}
+keys.innerHTML = Array.from({ length: 6 }, (_, i) => `<button type="button">Toucher le baluchon ${i + 1}</button>`).join('');
+$$('button', keys).forEach((b, i) => b.addEventListener('click', () => unwrap(i)));
+addEventListener('pointerdown', (e) => { pressed = { x: e.clientX, y: e.clientY }; });
+addEventListener('pointerup', (e) => {
+  if (!reachable() || !pressed || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > 10 || inUI(e.target)) return;
+  const i = world.gifts.pick(e.clientX, e.clientY); if (i >= 0) unwrap(i);
+});
+
 // ---------- gestes : tourner l'arbre ou une statue, lire un cauri ----------
-let drag = null; const learned = { defile: false, statue: false, sapin: false, cauri: false }, hint = $('#indice');
+let drag = null; const learned = { defile: false, statue: false, sapin: false, cauri: false, cadeau: false }, hint = $('#indice');
 const statue = () => (Math.abs(p - 5) < 0.24 ? 'guera' : Math.abs(p - 6) < 0.24 ? 'amazone' : Math.abs(p - 4) < 0.24 ? 'abomey' : null);
 const free = () => p > 7.6 || p < 0.25, inUI = (t) => t.closest?.('a,button,input,textarea,label,dialog,footer,details,.atelier,.invite');
 const rotate = (dx) => { const k = statue(); if (k) { world.turnStatue(k, dx * 0.0085); if (k !== 'abomey') learned.statue = true; } else if (free()) { world.turn(-dx * 0.0062); if (p > 7) learned.sapin = true; } };
 addEventListener('pointerdown', (e) => { if (world && (free() || statue()) && !inUI(e.target)) drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId }; });
 addEventListener('pointermove', (e) => {
-  if (!world) return; if (e.pointerType === 'mouse') { world.parallax((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); if (!drag && !inUI(e.target)) { let c = free() || statue() ? 'grab' : ''; if (p > 7.6) { const i = world.pick(e.clientX, e.clientY); if (i !== shown) i >= 0 ? show(i) : hideAt === Infinity && hide(); if (i >= 0) { c = 'pointer'; learned.cauri = true; } } body.style.cursor = c; } }
+  if (!world) return; if (e.pointerType === 'mouse') { world.parallax((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); if (!drag && !inUI(e.target)) { let c = free() || statue() ? 'grab' : ''; if (p > 7.6) { const i = world.pick(e.clientX, e.clientY); if (i !== shown) i >= 0 ? show(i) : hideAt === Infinity && hide(); if (i >= 0) { c = 'pointer'; learned.cauri = true; } } const g = reachable() && !drag && !inUI(e.target) ? world.gifts.pick(e.clientX, e.clientY) : -1; world.gifts.setHover(g); if (g >= 0) c = 'pointer'; body.style.cursor = c; } }
   if (drag && drag.id === e.pointerId) { const dx = e.clientX - drag.x; drag.x = e.clientX; drag.moved += Math.abs(dx); if (drag.moved > 5) { rotate(dx); if (e.pointerType === 'mouse') body.style.cursor = 'grabbing'; } }
 });
 const up = (e) => { if (!drag || drag.id !== e.pointerId) return; const tap = drag.moved < 8 && Math.abs(e.clientY - drag.y) < 10; drag = null; body.style.cursor = ''; if (tap && p > 7.6 && e.type === 'pointerup') { const i = world.pick(e.clientX, e.clientY); i >= 0 ? (show(i, 6000), (learned.cauri = true)) : hide(); } };
@@ -177,13 +201,14 @@ $('#scene').style.touchAction = 'pan-y'; $('main').style.touchAction = 'pan-y pi
 // Un indice discret au moment où un geste devient utile. Il disparaît dès que le geste est fait, et ne revient pas.
 const mouse = matchMedia('(pointer: fine)').matches, words = {
   defile: ['defile', mouse ? 'Fais défiler pour bâtir le sapin' : 'Glisse vers le haut pour bâtir', 0.7, 0.93], statue: ['glisse', mouse ? 'Fais tourner la statue : glisse, ou ← →' : 'Glisse pour faire tourner la statue', 0.715, 0.93],
-  sapin: ['glisse', mouse ? 'Tourne autour du sapin : glisse, ou ← →' : 'Glisse pour tourner autour du sapin', 0.3, 0.945], cauri: ['touche', mouse ? 'Survole un grand cauri pour lire son vœu' : 'Touche un grand cauri pour lire son vœu', 0.3, 0.945] };
+  sapin: ['glisse', mouse ? 'Tourne autour du sapin : glisse, ou ← →' : 'Glisse pour tourner autour du sapin', 0.5, 0.12], cauri: ['touche', mouse ? 'Survole un grand cauri pour lire son vœu' : 'Touche un grand cauri pour lire son vœu', 0.5, 0.12], cadeau: ['touche', 'Un baluchon frémit : touche-le', 0.5, 0.9] };
 let hinted = '', since = 0;
 function guide(now) {
   if (p > 0.08) learned.defile = true; const calm = !drag && desk.hidden && invite.hidden && !book.open && !body.classList.contains('accroche');
-  const w = !calm ? '' : p < 0.12 && !learned.defile ? 'defile' : !world ? '' : (statue() === 'guera' || statue() === 'amazone') && Math.abs(p - Math.round(p)) < 0.16 && !learned.statue ? 'statue' : p > 7.8 && !learned.sapin ? 'sapin' : p > 7.8 && all.length && !learned.cauri ? 'cauri' : '';
+  const gift = world && !learned.cadeau && reachable() && Math.abs(p - Math.round(p)) < 0.16 ? world.gifts.restless : -1;
+  const w = !calm ? '' : p < 0.12 && !learned.defile ? 'defile' : !world ? '' : gift >= 0 ? 'cadeau' : (statue() === 'guera' || statue() === 'amazone') && Math.abs(p - Math.round(p)) < 0.16 && !learned.statue ? 'statue' : p > 7.8 && !learned.sapin ? 'sapin' : p > 7.8 && all.length && !learned.cauri ? 'cauri' : '';
   if (w !== hinted) { hinted = w; since = now; hint.hidden = true; } if (!w || !hint.hidden || now - since < (w === 'defile' ? 1100 : 1500)) return;
-  const [g, t, x, y] = words[w], m = portrait(); hint.dataset.geste = g; $('span', hint).textContent = t; hint.style.setProperty('--ix', (m ? 50 : x * 100) + '%'); hint.style.setProperty('--iy', m ? (w === 'defile' ? '15%' : '14%') : y * 100 + '%'); hint.hidden = false;
+  let [g, t, x, y] = words[w], m = portrait(); const at = w === 'cadeau' && world.gifts.spot(gift); if (at) { x = clamp(at.x / innerWidth, 0.18, 0.82); y = clamp((at.y + at.r + 30) / innerHeight, 0.1, 0.93); } hint.dataset.geste = g; $('span', hint).textContent = t; hint.style.setProperty('--ix', (m && !at ? 50 : x * 100) + '%'); hint.style.setProperty('--iy', m && !at ? (w === 'defile' ? '15%' : '14%') : y * 100 + '%'); hint.hidden = false;
 }
 
 $('#son').addEventListener('click', async (e) => { const b = e.currentTarget; try { const on = await toggleSound(); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Couper le son' : 'Activer le son : le vent et Douce nuit'); } catch { b.hidden = true; } });
@@ -201,7 +226,7 @@ async function start() {
   const canvas = $('#scene'), gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
   if (!gl) return no3D(); const quality = pickQuality(gl); if (quality === 'soft') return no3D();
   await Promise.all(['700 40px "Mountains of Christmas"', '800 40px "Big Shoulders Stencil Variable"', '600 40px "Host Grotesk Variable"', '500 40px "Martian Mono Variable"'].map((f) => document.fonts?.load(f, 'Bénin').catch(() => {}))); // les panneaux sont peints avec ces polices
-  const [THREE, { createWorld, QUALITY }, { parseModel }, ...files] = await Promise.all([import('three'), import('./world/world.js'), import('./world/sites.js'), ...['amazone', 'guera', 'captif', 'pecheur'].map((n) => fetch(`./models/${n}.json`).then((r) => { if (!r.ok) throw new Error(n); return r.json(); }).then((j) => Uint8Array.from(atob(j.forme), (c) => c.charCodeAt(0)).buffer))]);
+  const [THREE, { createWorld, QUALITY }, { parseModel }, { pagne }, ...files] = await Promise.all([import('three'), import('./world/world.js'), import('./world/sites.js'), import('./world/textures.js'), ...['amazone', 'guera', 'captif', 'pecheur'].map((n) => fetch(`./models/${n}.json`).then((r) => { if (!r.ok) throw new Error(n); return r.json(); }).then((j) => Uint8Array.from(atob(j.forme), (c) => c.charCodeAt(0)).buffer))]);
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true }), q = QUALITY[quality];
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
   const models = { amazone: parseModel(files[0]), guera: parseModel(files[1]), captif: parseModel(files[2]), pecheur: parseModel(files[3]) };
@@ -213,7 +238,7 @@ async function start() {
   let lastW = innerWidth, lastH = innerHeight;
   addEventListener('resize', () => { const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName); if (innerWidth === lastW && (typing || Math.abs(innerHeight - lastH) < 160)) return; lastW = innerWidth; lastH = innerHeight; size(); measure(); });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); no3D(); });
-  world = w; w.setWishCount(all.length); let t = 0, prev = performance.now(), slow = 0, n = 0, sum = 0, eased = p;
+  world = w; w.setWishCount(all.length); santa.setCloth([0, 1, 2].map((k) => pagne(k).image.toDataURL('image/jpeg', 0.8))); let t = 0, prev = performance.now(), slow = 0, n = 0, sum = 0, eased = p;
   const frame = (now) => {
     if (world !== w) return; requestAnimationFrame(frame); if (document.hidden) { prev = now; return; }
     const raw = now - prev, dt = Math.min(0.12, raw / 1000); prev = now; t += dt;
@@ -230,7 +255,7 @@ async function start() {
 
 // ---------- départ ----------
 measure(); drawCount();
-const loop = (now) => { lenis?.raf(now); const q = progress(); if (Math.abs(q - p) > 1e-5 || current < 0) { p = q; drawText(); } placeSanta(); deliver(); guide(now); requestAnimationFrame(loop); };
+const loop = (now) => { lenis?.raf(now); const q = progress(); if (Math.abs(q - p) > 1e-5 || current < 0) { p = q; drawText(); } placeSanta(); deliver(); guide(now); follow(); if (keys.hidden === !!reachable()) keys.hidden = !reachable(); requestAnimationFrame(loop); };
 requestAnimationFrame(loop); addEventListener('load', measure); document.fonts?.ready.then(measure);
 addEventListener('resize', () => { if (!world) { measure(); if (body.classList.contains('sans-3d')) poster(Math.round(p)); } });
 wishes.ready.then(() => { refresh(); if (wishes.shared) setInterval(() => { if (!document.hidden && p > 6) refresh(); }, 30000); });

@@ -39,3 +39,5 @@ export const toll = (n = 3) => {
   for (let i = 0; i < n; i++) { const t = ctx.currentTime + i * .9;
     for (const [m, v, d] of [[1, .11, 2.6], [2.0, .05, 1.8], [2.76, .045, 1.2], [5.4, .02, .5]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = midi(60) * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0004, t + d); o.connect(g).connect(master); o.start(t); o.stop(t + d + .05); } }
 };
+// Ce qu'on entend en secouant un baluchon : deux petits coups sourds, différents pour chacun.
+export const rattle = (i = 0) => { if (ctx && on) { const t = ctx.currentTime; pluck(t, 48 + i * 3, .12); pluck(t + .11, 55 + i * 3, .07); } };

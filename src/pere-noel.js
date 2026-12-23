@@ -17,7 +17,7 @@ const SCENES = [
 ];
 const SKY = [1, 6]; // chapitres où le traîneau traverse
 
-export function createSanta({ reduced }) {
+export function createSanta({ reduced, onGifts }) {
   const layer = document.createElement('div'); layer.className = 'noel-calque';
   const make = (cls, label) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.hidden = true; b.setAttribute('aria-label', label);
@@ -35,12 +35,14 @@ export function createSanta({ reduced }) {
     sauter: [[{ translate: '0 0', scale: '1 1' }, { translate: '0 8px', scale: '1.08 .9' }, { translate: '0 -60px', scale: '.95 1.07' }, { translate: '0 0', scale: '1.05 .94' }, { translate: '0 0', scale: '1 1' }], 900],
     lancer: [[{ scale: '1 1' }, { scale: '1.1 .9' }, { scale: '.93 1.09' }, { scale: '1 1' }], 700],
   };
-  const gifts = (from, n) => { // des paquets en pagne jaillissent et retombent
+  let cloth = []; // les mêmes pagnes que les baluchons du pied du sapin
+  const gifts = (from, n) => { // des baluchons jaillissent et retombent, ceux du sapin sursautent
+    onGifts?.();
     if (reduced) return;
     const r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.35;
     for (let i = 0; i < n; i++) {
       const g = document.createElement('i'), dx = (Math.random() - 0.5) * 360, up = 70 + Math.random() * 130;
-      g.className = 'paquet'; g.style.cssText = `left:${x}px;top:${y}px;--c:${['#c8321f', '#1c7a4f', '#1f5d8c', '#ffb648'][i % 4]}`; layer.append(g);
+      g.className = 'paquet'; g.style.cssText = `left:${x}px;top:${y}px;--c:${['#c8321f', '#1c7a4f', '#1f5d8c'][i % 3]};--p:${cloth[i % 3] || 'none'}`; layer.append(g);
       g.animate([{ transform: 'translate(0,0) rotate(0) scale(.4)' }, { transform: `translate(${dx * 0.5}px,${-up}px) rotate(${dx / 2}deg) scale(1)`, offset: 0.35 }, { transform: `translate(${dx}px,${innerHeight - y + 40}px) rotate(${dx * 2}deg) scale(1)` }],
         { duration: 1500 + Math.random() * 900, delay: i * 45, easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'backwards' }).onfinish = () => g.remove();
     }
@@ -67,6 +69,7 @@ export function createSanta({ reduced }) {
   };
 
   return {
+    setCloth(urls) { cloth = urls.map((u) => `url(${u})`); },
     // i : chapitre affiché ; hide : un panneau, la Porte ou une fenêtre occupe la place
     show(i, hide) {
       if (i === scene && hide === away) return;

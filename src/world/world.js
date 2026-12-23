@@ -6,6 +6,7 @@ import { createTree } from './tree.js';
 import { createOrnaments, cauriGeometry, cauriMaterial } from './ornaments.js';
 import { createSites, createGate, createPirogue, createFishers } from './sites.js';
 import { createEnvironment } from './environment.js';
+import { createGifts } from './cadeaux.js';
 import { storyAt, SHOTS } from './story.js';
 
 export const QUALITY = {
@@ -40,6 +41,7 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
   const fishers = createFishers(models.pecheur, orn.flare.material.map);
   const crane = createCrane(orn.flare.material.map), plan = createPlan(q), signs = createSigns(q);
   scene.add(env.group, tree.group, orn.group, sites.niches, gate, fishers.group, ...boats, crane.group, plan.group, plan.paper, signs.group);
+  const gifts = createGifts(orn.flare.material.map, { reduced }); scene.add(gifts.group, gifts.items);
   const homes = NICHES.map((k) => sites.items[k.key].group.position.clone());
 
   // --- vœux : de grands cauris suspendus à leur fil ---
@@ -137,6 +139,7 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
     env.sky.position.copy(camera.position); env.sky.updateMatrixWorld();
     env.veils.forEach((v, i) => { v.position.x = tg.x * (i ? 1 : 0.6); v.position.z = [-12, -5.5, 6][i] + (tg.z < -4 ? -9 : 0); if (i === 2) v.visible = p < 3.4 || p > 7.4; if (i === 1) v.visible = p < 3.4 || p > 6.6; });
     if (flight) flight(dt);
+    gifts.update(p, time, dt, camera, W, H);
     return s;
   };
 
@@ -170,5 +173,5 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
       }
     };
   };
-  return { scene, camera, update, resize, pick, setHover, screenOf, setWishCount, hang, get slots() { return slots.length; }, get state() { return last; }, parallax: (x, y) => { par.tx = x; par.ty = y; }, focus: (on) => { focusTo = on ? 1 : 0; }, turn: (d) => { faceTo = null; spin += d; }, turnStatue: (k, d) => { yaw[k] = (yaw[k] || 0) + d; }, restStatues: (dt, keep) => { for (const k in yaw) if (k !== keep) yaw[k] += (Math.round(yaw[k] / 6.28319) * 6.28319 - yaw[k]) * Math.min(1, dt * 1.5); }, skipIntro: () => { intro = 2; }, get intro() { return intro; }, get spin() { return spin; }, relax: (dt, on) => { if (on) { faceTo = null; focusTo = 0; } if (on) spin += (Math.round(spin / 6.28319) * 6.28319 - spin) * Math.min(1, dt * 1.6); }, info: () => ({ twigs: tree.count, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }) };
+  return { gifts, scene, camera, update, resize, pick, setHover, screenOf, setWishCount, hang, get slots() { return slots.length; }, get state() { return last; }, parallax: (x, y) => { par.tx = x; par.ty = y; }, focus: (on) => { focusTo = on ? 1 : 0; }, turn: (d) => { faceTo = null; spin += d; }, turnStatue: (k, d) => { yaw[k] = (yaw[k] || 0) + d; }, restStatues: (dt, keep) => { for (const k in yaw) if (k !== keep) yaw[k] += (Math.round(yaw[k] / 6.28319) * 6.28319 - yaw[k]) * Math.min(1, dt * 1.5); }, skipIntro: () => { intro = 2; }, get intro() { return intro; }, get spin() { return spin; }, relax: (dt, on) => { if (on) { faceTo = null; focusTo = 0; } if (on) spin += (Math.round(spin / 6.28319) * 6.28319 - spin) * Math.min(1, dt * 1.6); }, info: () => ({ twigs: tree.count, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }) };
 }

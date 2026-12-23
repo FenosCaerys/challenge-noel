@@ -118,3 +118,7 @@ Three.js (3D), postprocessing (lueur et grain), GSAP et SplitText (textes posés
 Un compte à rebours, des lampions et une ligne par chapitre racontent la veillée du 24 ; la cloche sonne à 22 h et à minuit quand le son est activé. Le Père Noël (`src/pere-noel.js`) salue, saute, lance des cadeaux et passe en traîneau : touche-le. Il ne paraît pas devant la Porte du Non-Retour.
 
 Images (`public/pere-noel/`) : [Openclipart](https://openclipart.org), domaine public (CC0), nos 312118, 328391, 212788 et 312281.
+
+## Les baluchons
+
+Les six cadeaux du pied du sapin (`src/world/cadeaux.js`) frémissent. Avant minuit, un toucher ne donne qu'un indice ; à partir des vœux, le nœud se défait et chacun montre son contenu : voiture en fil de fer, tam-tam, adji, cerf-volant, pirogue, masque de Kaléta.

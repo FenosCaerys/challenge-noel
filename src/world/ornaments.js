@@ -90,31 +90,12 @@ export function createOrnaments(q, keepOut) {
   const flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glowSprite(), color: '#ffb861', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.8 }));
   flare.scale.setScalar(4.4); star.add(flare); group.add(star);
 
-  // --- la grande calebasse qui porte le sapin, et les cadeaux en pagne ---
+  // --- la grande calebasse qui porte le sapin (les cadeaux sont dans cadeaux.js) ---
   const foot = new THREE.Group();
   const bowl = [[0.35, 0], [0.8, 0.05], [1.12, 0.3], [1.24, 0.62], [1.2, 0.86], [1.1, 0.88], [1.1, 0.8]].map((p) => new THREE.Vector2(...p));
   const pot = new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(bowl).getPoints(24), q.round * 2), new THREE.MeshPhysicalMaterial({ map: T.gourd('#b56a2e'), roughness: 0.45, clearcoat: 0.4, side: THREE.DoubleSide }));
   foot.add(pot);
   const soil = new THREE.Mesh(new THREE.CircleGeometry(1.12, 28).rotateX(-Math.PI / 2).translate(0, 0.78, 0), new THREE.MeshStandardMaterial({ color: '#5b2f1c', roughness: 1 })); foot.add(soil);
-  const pag = [0, 1, 2].map((k) => new THREE.MeshPhysicalMaterial({ map: T.pagne(k), roughness: 0.85, sheen: 0.5, sheenRoughness: 0.6 }));
-  // baluchon : un cube de tissu adouci, noué sur le dessus
-  const bundle = (() => {
-    const b = new THREE.BoxGeometry(1, 0.8, 1, 10, 8, 10), p = b.attributes.position, v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i); const r = v.clone().normalize().multiplyScalar(0.62); v.lerp(r, 0.42);
-      const top = Math.max(0, v.y / 0.4); const a = Math.atan2(v.x, v.z); v.y += top * 0.12 * Math.exp(-(v.x ** 2 + v.z ** 2) * 9); const f = 1 + 0.045 * top * Math.sin(a * 11); v.x *= f; v.z *= f;
-      p.setXYZ(i, v.x, v.y, v.z);
-    }
-    b.computeVertexNormals();
-    const ears = [];
-    for (const [a, l] of [[0.5, 0.34], [2.2, 0.3], [3.7, 0.36], [5.3, 0.3]]) {
-      const e = new THREE.ConeGeometry(0.13, l, 6, 1).translate(0, -l / 2, 0).rotateX(Math.PI).scale(1, 1, 0.45).rotateX(1.0).rotateY(a).translate(Math.sin(a) * 0.02, 0.5, Math.cos(a) * 0.02); ears.push(e);
-    }
-    return mergeGeos([b, new THREE.TorusGeometry(0.075, 0.04, 6, 12).rotateX(Math.PI / 2).translate(0, 0.51, 0), ...ears]);
-  })();
-  [[-1.95, 1.35, 0.85, 0.3, 0], [-1.15, 2.2, 0.62, 1.1, 1], [1.75, 1.7, 0.95, -0.4, 1], [2.65, 0.95, 0.6, 0.7, 2], [0.95, 2.45, 0.55, 0.1, 0], [-2.75, 0.35, 0.6, 0.6, 2]].forEach(([x, z, s, r, k]) => {
-    const g = new THREE.Mesh(bundle, pag[k]); g.position.set(x, 0.36 * s, z); g.scale.setScalar(s); g.rotation.y = r; foot.add(g);
-  });
   group.add(foot);
 
   return { group, star, starMat, flare, heart, cauriMap: map };
