@@ -41,3 +41,10 @@ export const toll = (n = 3) => {
 };
 // Ce qu'on entend en secouant un baluchon : deux petits coups sourds, différents pour chacun.
 export const rattle = (i = 0) => { if (ctx && on) { const t = ctx.currentTime; pluck(t, 48 + i * 3, .12); pluck(t + .11, 55 + i * 3, .07); } };
+// Le feu d'artifice : un coup sourd, puis des étincelles.
+let noise;
+export const boom = () => {
+  if (!ctx || !on) return; const t = ctx.currentTime;
+  if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  for (const [type, f, v, d] of [['lowpass', 170, .34, .7], ['highpass', 4200, .018, .95]]) { const s = ctx.createBufferSource(), k = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; k.type = type; k.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0004, t + d); s.connect(k).connect(g).connect(master); s.start(t); s.stop(t + d); }
+};

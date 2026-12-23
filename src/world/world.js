@@ -9,6 +9,7 @@ import { createEnvironment } from './environment.js';
 import { createGifts } from './cadeaux.js';
 import { createTurnCue } from './manege.js';
 import { createGanvie } from './ganvie.js';
+import { createFireworks } from './artifice.js';
 import { storyAt, SHOTS } from './story.js';
 
 export const QUALITY = {
@@ -27,7 +28,7 @@ function environmentMap(renderer) { // reflets chauds pour le laiton, les cauris
   const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(s, 0.03); pm.dispose(); return rt.texture;
 }
 
-export function createWorld({ renderer, quality, models, reduced = false }) {
+export function createWorld({ renderer, quality, models, reduced = false, onBurst }) {
   const q = QUALITY[quality], scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.1, 900);
   scene.fog = new THREE.FogExp2(0x000000, U.uFogD.value * 0.82);
   scene.environment = environmentMap(renderer); scene.environmentIntensity = 0.75;
@@ -45,6 +46,7 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
   scene.add(env.group, tree.group, orn.group, sites.niches, gate, fishers.group, ...boats, crane.group, plan.group, plan.paper, signs.group);
   const gifts = createGifts(orn.flare.material.map, { reduced }); scene.add(gifts.group, gifts.items);
   const cue = createTurnCue({ reduced }); scene.add(cue.group);
+  const sky = createFireworks({ quality: q.name, onBurst }); scene.add(sky.points);
   // le deuxième sapin n'est construit que si on le demande
   let ganvie = null, onLake = false;
   const beach = () => [tree.group, orn.group, sites.niches, fishers.group, ...boats, env.sand, env.sea];
@@ -87,12 +89,16 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
   const tg = new THREE.Vector3(), dirv = new THREE.Vector3(), par = { x: 0, y: 0, tx: 0, ty: 0 };
   const resize = (w, h, dpr) => { W = w; H = h; portrait = w / h < 0.86; px = h * dpr; camera.aspect = w / h; };
   const yaw = {}; let intro = reduced ? 2 : 0, trace = 0, live = 1, liveV = 0; const res = new THREE.Vector2(); // plan : 0 à 1 tracé, 1 à 2 il devient réel, au rythme du défilement
+  let admire = false, admired = 0, zoom = 1, zoomTo = 1, held = false, palette = 0;
   let drift = 0, spin = 0, last = null, focus = 0, focusTo = 0, faceTo = null;
 
+  let reach = 40;
   const update = (p, time, dt) => {
     const s = (last = storyAt(p, portrait)); U.uTime.value = time;
-    trace = Math.min(1, trace + dt / 3.2); // dès l'arrivée, le plan se trace tout seul : le premier écran montre un sapin
-    intro = reduced || p >= 0.84 ? 2 : Math.max(trace, lerp(0, 1, smooth(0, 0.54, p))) + lerp(0, 1, smooth(0.54, 0.84, p));
+    trace = Math.min(6, trace + dt); // dès l'arrivée, le plan se trace tout seul, puis devient le vrai sapin
+    intro = reduced || p >= 0.84 ? 2 : Math.max(clamp(trace / 2.8) + smooth(3.1, 5.6, trace), lerp(0, 1, smooth(0, 0.54, p)) + lerp(0, 1, smooth(0.54, 0.84, p)));
+    admired += ((admire ? 1 : 0) - admired) * Math.min(1, dt * 2.6); zoom += (zoomTo - zoom) * Math.min(1, dt * 5); U.uPalK.value = clamp(U.uPalK.value + (palette === U.uPal.value && palette ? dt : -dt) * 2.2); if (U.uPalK.value <= 0) U.uPal.value = palette;
+    if (admire && !reduced && !held) spin += dt * 0.16;
     // mise en production : pendant le chantier les guirlandes veillent, à minuit tout s'allume d'un coup
     const want = s.build && s.stage < 5 ? 0.62 : s.build && s.star < 0.98 ? 0.5 : 1; liveV += ((want - live) * 60 - liveV * 9) * Math.min(dt, 0.033); live = clamp(live + liveV * Math.min(dt, 0.033), 0.3, 1.5);
     s.lights *= live; U.uBuild.value = s.build; U.uStage.value = s.stage;
@@ -136,8 +142,8 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
 
     // caméra
     focus += (focusTo - focus) * Math.min(1, dt * 3.2); if (faceTo !== null) spin += (faceTo - spin) * Math.min(1, dt * 2.4);
-    const full = portrait ? [0.5, 0.47, 0.98, 0.78] : s.region, [cx, cy, rw, rh] = s.region.map((v, j) => lerp(v, full[j], smooth(0, 1, focus))), tan = Math.tan((camera.fov * Math.PI) / 360);
-    const r = Math.max((onLake ? s.h + 3.4 : s.h) / (2 * tan * rh), (onLake && portrait ? s.w + 4.2 : s.w) / (2 * tan * camera.aspect * rw));
+    const full = portrait ? [0.5, 0.47, 0.98, 0.78] : s.region, [cx, cy, rw, rh] = s.region.map((v, j) => lerp(lerp(v, full[j], smooth(0, 1, focus)), (portrait ? [0.5, 0.46, 0.98, 0.76] : [0.5, 0.49, 0.9, 0.84])[j], smooth(0, 1, admired))), tan = Math.tan((camera.fov * Math.PI) / 360);
+    const r = Math.max((onLake ? s.h + 3.4 : s.h) / (2 * tan * rh), (onLake && portrait ? s.w + 4.2 : s.w) / (2 * tan * camera.aspect * rw)) * lerp(1, zoom, admired);
     par.x += (par.tx - par.x) * Math.min(1, dt * 2.2); par.y += (par.ty - par.y) * Math.min(1, dt * 2.2);
     tg.fromArray(s.t); if (onLake) tg.y -= portrait ? 2.1 : 1.7; // on prend un peu de hauteur : le lac et ses reflets
     for (const sh of SHOTS) if (sh.niche !== undefined) { // vise le centre exact de la calebasse
@@ -156,11 +162,14 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
     env.sky.position.copy(camera.position); env.sky.updateMatrixWorld();
     env.veils.forEach((v, i) => { v.position.x = tg.x * (i ? 1 : 0.6); v.position.z = [-12, -5.5, 6][i] + (tg.z < -4 ? -9 : 0); if (i === 2) v.visible = p < 3.4 || p > 7.4; if (i === 1) v.visible = p < 3.4 || p > 6.6; });
     if (flight) flight(dt);
+    reach = r + 15; sky.update(time, dt, !reduced && p > 6.95, admire, (px * 0.5) / tan, aim);
     gifts.update(p, time, dt, camera, W, H);
     return s;
   };
 
   // --- interactions ---
+  const aim = (x, y) => { nd.set(x, onLake ? Math.max(y, 0.72 + y * 0.2) : y); // sur le lac, l'horizon est plus haut
+    ray.setFromCamera(nd, camera); return ray.ray.at(reach, new THREE.Vector3()); };
   let flight = null;
   const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
   const pick = (x, y) => { // cherche le vœu le plus proche du doigt, avec une marge confortable
@@ -190,5 +199,5 @@ export function createWorld({ renderer, quality, models, reduced = false }) {
       }
     };
   };
-  return { setTree, gifts, cue, cueAnchor: () => cue.anchor(camera, W, H), scene, camera, update, resize, pick, setHover, screenOf, setWishCount, hang, get slots() { return slots.length; }, get state() { return last; }, parallax: (x, y) => { par.tx = x; par.ty = y; }, focus: (on) => { focusTo = on ? 1 : 0; }, turn: (d) => { faceTo = null; spin += d; }, turnStatue: (k, d) => { yaw[k] = (yaw[k] || 0) + d; }, restStatues: (dt, keep) => { for (const k in yaw) if (k !== keep) yaw[k] += (Math.round(yaw[k] / 6.28319) * 6.28319 - yaw[k]) * Math.min(1, dt * 1.5); }, skipIntro: () => { intro = 2; }, get intro() { return intro; }, get spin() { return spin; }, relax: (dt, on) => { if (on) { faceTo = null; focusTo = 0; } if (on) spin += (Math.round(spin / 6.28319) * 6.28319 - spin) * Math.min(1, dt * 1.6); }, info: () => ({ twigs: tree.count, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }) };
+  return { admire: (on) => { admire = on; zoomTo = 1; if (on) cue.dismiss(); }, hold: (on) => { held = on; }, zoom: (k) => { zoomTo = clamp(zoomTo * k, 0.5, 1.15); }, palette: (i) => { palette = i; }, burst: (x, y) => sky.launch(aim((x / W) * 2 - 1, 1 - (y / H) * 2), U.uTime.value, 5), setTree, gifts, cue, cueAnchor: () => cue.anchor(camera, W, H), scene, camera, update, resize, pick, setHover, screenOf, setWishCount, hang, get slots() { return slots.length; }, get state() { return last; }, parallax: (x, y) => { par.tx = x; par.ty = y; }, focus: (on) => { focusTo = on ? 1 : 0; }, turn: (d) => { faceTo = null; spin += d; }, turnStatue: (k, d) => { yaw[k] = (yaw[k] || 0) + d; }, restStatues: (dt, keep) => { for (const k in yaw) if (k !== keep) yaw[k] += (Math.round(yaw[k] / 6.28319) * 6.28319 - yaw[k]) * Math.min(1, dt * 1.5); }, skipIntro: () => { intro = 2; }, get intro() { return intro; }, get spin() { return spin; }, relax: (dt, on) => { if (on) { faceTo = null; focusTo = 0; } if (on) spin += (Math.round(spin / 6.28319) * 6.28319 - spin) * Math.min(1, dt * 1.6); }, info: () => ({ twigs: tree.count, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }) };
 }

@@ -15,6 +15,8 @@ export const U = {
   uFogD: { value: 0.014 },
   uMoonDir: { value: new THREE.Vector3(0.05, 0.13, -1).normalize() },
   uMoonCol: { value: new THREE.Color() },
+  uPal: { value: 0 }, // couleur des guirlandes : 0 braise, 1 drapeau, 2 arc-en-ciel, 3 givre
+  uPalK: { value: 0 },
   uSkyCol: { value: new THREE.Color() },
   uGroundCol: { value: new THREE.Color() },
 };
@@ -61,6 +63,16 @@ export const GLSL_FOG = /* glsl */ `
 uniform vec3 uFog;uniform float uFogD;
 vec3 haze(vec3 c,float d){float f=1.-exp(-pow(d*uFogD,1.35));return mix(c,uFog,clamp(f,0.,1.));}`;
 
+// La couleur d'une ampoule, et de la lueur qu'elle pose sur les aiguilles, selon l'ambiance choisie.
+export const GLSL_PAL = /* glsl */ `
+uniform float uPal,uPalK;
+vec3 ambiance(vec3 c,vec3 p,float tm){if(uPalK<.001)return c;float l=max(c.r,max(c.g,c.b));vec3 k;
+ if(uPal<1.5)k=p.y>6.4?vec3(.05,1.,.30):p.y>3.7?vec3(1.,.72,.06):vec3(1.,.07,.05);
+ else if(uPal<2.5)k=clamp(abs(mod(p.y*.62+atan(p.x,p.z)*.955-tm*.55+vec3(0.,4.,2.),6.)-3.)-1.,0.02,1.);
+ else k=mix(vec3(.32,.62,1.),vec3(.95,.97,1.),step(.5,fract(p.x*7.3+p.y*3.1)));
+ return mix(c,k*l,uPalK);}
+`;
+
 // Même calcul que pose() dans math.js, côté carte graphique.
 export const GLSL_POSE = /* glsl */ `
 uniform float uStage,uBuild;
@@ -73,8 +85,8 @@ export function growPatch(mat, { instanced = false, y = 0, extra = '' } = {}) {
   mat.onBeforeCompile = (s) => {
     s.uniforms.uGrow = U.uGrow;
     s.uniforms.uTime = U.uTime;
-    s.uniforms.uStage = U.uStage; s.uniforms.uBuild = U.uBuild;
-    s.vertexShader = 'uniform float uGrow;uniform float uTime;\nvec3 poseOff;\n' + GLSL_POSE + s.vertexShader.replace(
+    s.uniforms.uPal = U.uPal; s.uniforms.uPalK = U.uPalK; s.uniforms.uStage = U.uStage; s.uniforms.uBuild = U.uBuild;
+    s.vertexShader = 'uniform float uGrow;uniform float uTime;\nvec3 poseOff;\n' + GLSL_POSE + GLSL_PAL + s.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
       float gy=${instanced ? '(instanceMatrix*vec4(0.,0.,0.,1.)).y' : y.toFixed(3)};

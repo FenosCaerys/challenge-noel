@@ -66,6 +66,11 @@ npm run dev
 - Sans WebGL 2, le site affiche des images de la scène à la place de la 3D, et tout le reste fonctionne.
 - Le réglage « réduire les animations » du téléphone est respecté.
 
+## Le feu d'artifice et le mode « Admirer le sapin »
+
+- Le feu d'artifice (`src/world/artifice.js`) part à minuit et continue sur le dernier chapitre. Il est coupé si le visiteur a demandé moins d'animations.
+- « Admirer le sapin » masque les textes : on tourne l'arbre, on zoome à la molette, on touche le ciel pour lancer une fusée, on change la couleur des guirlandes (Braise, Bénin, Fête, Givre) et on enregistre une photo. Échap pour sortir.
+
 ## Changer un panneau
 
 Les cinq panneaux sont peints dans `src/world/panneaux.js`, en haut du fichier. Le même texte est dans `index.html`, dans les lignes `class="panneau"`, pour les lecteurs d'écran et les navigateurs sans 3D : change les deux.

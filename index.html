@@ -34,13 +34,13 @@
   <nav class="fil" aria-label="Chapitres de la nuit"><ol id="fil"></ol></nav>
 
   <main>
-    <section class="chapitre" id="noel" data-nom="Le sapin" data-etat="npm run noel" data-suite="plan tracé, chantier prêt">
+    <section class="chapitre" id="noel" data-nom="Le sapin" data-etat="npm run noel" data-suite="plan tracé, sapin allumé">
       <div class="cadre">
         <div class="texte">
           <p class="veille">24 décembre, la veillée commence</p>
           <h1><span class="ligne large">Noël sous</span> <span class="ligne serre">l’harmattan</span></h1>
           <p class="chapo">Au Bénin, décembre n’apporte pas de neige. Il apporte un vent du Sahara, chargé de poussière dorée. Noël n’est pas encore là : en veillant jusqu’à minuit, on y construit un sapin.</p>
-          <p class="gestes"><a class="bouton" href="#harmattan" data-suivre>Ouvrir le chantier</a></p>
+          <p class="gestes"><a class="bouton" href="#harmattan" data-suivre>Ouvrir le chantier</a><button class="lien" type="button" data-admirer hidden>Admirer le sapin</button></p>
         </div>
       </div>
       <p class="panneau"><strong>Chantier ouvert au public.</strong> Un sapin, cinq étages. Codé par Alan OROU N’GOBI. Livraison ce soir, à minuit.</p>
@@ -136,7 +136,7 @@
             </div>
           </div>
           <p>Écris un vœu. Il reçoit un numéro, s’accroche au sapin, et tu repars avec son image à partager.</p>
-          <p class="gestes"><button class="bouton" type="button" data-voeu aria-controls="atelier">Écrire mon vœu</button><button class="lien" id="lire" type="button">Lire les vœux</button></p>
+          <p class="gestes"><button class="bouton" type="button" data-voeu aria-controls="atelier">Écrire mon vœu</button><button class="lien" id="lire" type="button">Lire les vœux</button><button class="lien" type="button" data-admirer hidden>Admirer le sapin</button></p>
           <p class="compte"><strong id="total">0</strong> <span id="total-mot">vœu sur le sapin</span></p>
         </div>
       </div>
@@ -183,6 +183,19 @@
 
   <div id="bulle" class="bulle verre" role="status" hidden><p></p><span></span></div>
 
+  <section id="scenette" class="scenette" aria-label="Admirer le sapin" hidden>
+    <p class="scenette-mot" id="scenette-mot">Glisse pour tourner, touche le ciel pour lancer une fusée</p>
+    <div class="scenette-barre verre">
+      <div class="ambiances" role="group" aria-label="Couleur des guirlandes">
+        <button type="button" data-ambiance="0" aria-pressed="true"><i style="--a:linear-gradient(135deg,#ffd27a,#ff7a2c)"></i>Braise</button>
+        <button type="button" data-ambiance="1" aria-pressed="false"><i style="--a:linear-gradient(90deg,#008751 42%,#0000 42%),linear-gradient(#fcd116 50%,#e8112d 50%)"></i>Bénin</button>
+        <button type="button" data-ambiance="2" aria-pressed="false"><i style="--a:conic-gradient(#ff4a4a,#ffd84a,#3ee07f,#4aa8ff,#c46bff,#ff4a4a)"></i>Fête</button>
+        <button type="button" data-ambiance="3" aria-pressed="false"><i style="--a:linear-gradient(135deg,#fff,#5fa8ff)"></i>Givre</button>
+      </div>
+      <button class="bouton mini" id="photo" type="button">Photo</button>
+      <button class="croix" type="button" id="quitter" aria-label="Quitter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+    </div>
+  </section>
   <div id="rideau" class="rideau" aria-hidden="true"></div>
   <div id="trouvaille" class="bulle verre trouvaille" role="status" hidden><p><strong></strong><span></span></p></div>
   <p id="appel-cadeau" class="appel-cadeau" hidden>Touche un baluchon pour l’ouvrir</p>

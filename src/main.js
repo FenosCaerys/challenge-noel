@@ -10,7 +10,7 @@ import Lenis from 'lenis';
 import { storyAt, SHOTS } from './world/story.js';
 import * as wishes from './wishes/store.js';
 import { drawTicket, toFile, save } from './wishes/image.js';
-import { toggleSound, setWind, chime, toll, rattle } from './audio.js';
+import { toggleSound, setWind, chime, toll, rattle, boom } from './audio.js';
 import { createSanta } from './pere-noel.js';
 
 gsap.registerPlugin(SplitText);
@@ -25,6 +25,7 @@ if (import.meta.env.DEV) {
 }
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const sections = $$('.chapitre'), portrait = () => innerWidth / innerHeight < 0.86;
+let admiring = false, snap = null;
 let world, p = 0, centers = [];
 
 // ---------- défilement ----------
@@ -48,7 +49,7 @@ document.addEventListener('click', (e) => {
 
 // ---------- la veillée ----------
 const santa = createSanta({ reduced, onGifts: () => world?.gifts.hop() });
-const placeSanta = () => santa.show(Math.round(p), body.classList.contains('ecrit') || body.classList.contains('accroche') || (p > 2.45 && p < 3.55) || Math.abs(p - Math.round(p)) > 0.3 || (portrait() && !$('#invite').hidden));
+const placeSanta = () => santa.show(Math.round(p), admiring || body.classList.contains('ecrit') || body.classList.contains('accroche') || (p > 2.45 && p < 3.55) || Math.abs(p - Math.round(p)) > 0.3 || (portrait() && !$('#invite').hidden));
 $('#guirlande').innerHTML = Array.from({ length: Math.round(clamp(innerWidth / 90, 6, 18)) }, (_, i) => `<i style="--c:${['#ffb14d', '#2fc27a', '#ff5a3c', '#ffe08a'][i % 4]};--d:-${(i * 0.7) % 2.8}s"></i>`).join('');
 
 // ---------- fil de cauris ----------
@@ -118,7 +119,7 @@ function openDesk(from) {
 }
 function closeDesk() { if (desk.hidden) return; desk.hidden = true; body.classList.remove('ecrit'); $$('[data-voeu]').forEach((b) => b.setAttribute('aria-expanded', 'false')); if (mine && waiting.includes(mine)) say(''); opener?.focus?.({ preventScroll: true }); opener = null; drawText(); }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-voeu]'); if (b) { if (desk.hidden) { showForm(); openDesk(b); } else closeDesk(); } if (e.target.closest('[data-fermer-atelier]')) closeDesk(); if (e.target.closest('[data-plus-tard]')) { invite.hidden = true; } });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDesk(); invite.hidden = true; } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (admiring) return leaveShow(); closeDesk(); invite.hidden = true; } });
 function showForm() { form.hidden = false; ticket.hidden = true; say(''); }
 function offer() { // l'invitation : deux fois au plus, jamais devant la Porte
   const quiet = p > 2.3 && p < 3.7; if (!invite.hidden && (quiet || p > 7.2)) invite.hidden = true; if (mine || !desk.hidden || quiet) return;
@@ -176,7 +177,7 @@ $$('#sapins button').forEach((b) => b.addEventListener('click', () => { chosen =
 // ---------- les baluchons du pied du sapin ----------
 const found = $('#trouvaille'), keys = $('#baluchons'), appel = $('#appel-cadeau'), rives = $('#sapins');
 let held = -1, heldUntil = 0, pressed = null, circles = [];
-const reachable = () => world && desk.hidden && !book.open && !body.classList.contains('accroche') && ((p > 0.85 && p < 2.35) || p >= 7.6);
+const reachable = () => world && !admiring && desk.hidden && !book.open && !body.classList.contains('accroche') && ((p > 0.85 && p < 2.35) || p >= 7.6);
 function placeGifts() {
   const on = reachable(); keys.hidden = !on;
   if (!on) { appel.hidden = true; return; }
@@ -262,11 +263,11 @@ const mouse = matchMedia('(pointer: fine)').matches, words = {
   defile: ['defile', mouse ? 'Fais défiler pour bâtir le sapin' : 'Glisse vers le haut pour bâtir', 0.7, 0.93], statue: ['glisse', mouse ? 'Fais tourner la statue : glisse, ou ← →' : 'Glisse pour faire tourner la statue', 0.715, 0.93],
   sapin: ['glisse', mouse ? 'Attrape le sapin et fais-le tourner, ou ← →' : 'Glisse de côté pour tourner le sapin', 0.5, 0.12], cauri: ['touche', mouse ? 'Survole un grand cauri pour lire son vœu' : 'Touche un grand cauri pour lire son vœu', 0.5, 0.12], cadeau: ['touche', 'Un baluchon frémit : touche-le', 0.5, 0.9], ganvie: ['touche', 'Tu peux aussi voir le sapin à Ganvié, sur le lac', 0.5, 0.16] };
 let hinted = '', since = 0;
-const turnable = () => world && p > 7.85 && desk.hidden && !book.open && !body.classList.contains('accroche');
+const turnable = () => world && !admiring && p > 7.85 && desk.hidden && !book.open && !body.classList.contains('accroche');
 function guide(now) {
   world?.cue.set(!!turnable() && !learned.sapin);
   if (p > 0.08) learned.defile = true; const calm = !drag && desk.hidden && invite.hidden && !book.open && !body.classList.contains('accroche');
-  const w = !calm ? '' : p < 0.12 && !learned.defile ? 'defile' : !world ? '' : turnable() && !learned.sapin && (now - since < 9000 || hinted !== 'sapin') ? 'sapin' : (statue() === 'guera' || statue() === 'amazone') && Math.abs(p - Math.round(p)) < 0.16 && !learned.statue ? 'statue' : p > 7.8 && !learned.sapin ? 'sapin' : p > 7.8 && all.length && !learned.cauri ? 'cauri' : '';
+  const w = !calm || admiring ? '' : p < 0.12 && !learned.defile ? 'defile' : !world ? '' : turnable() && !learned.sapin && (now - since < 9000 || hinted !== 'sapin') ? 'sapin' : (statue() === 'guera' || statue() === 'amazone') && Math.abs(p - Math.round(p)) < 0.16 && !learned.statue ? 'statue' : p > 7.8 && !learned.sapin ? 'sapin' : p > 7.8 && all.length && !learned.cauri ? 'cauri' : '';
   if (w !== hinted) { hinted = w; since = now; hint.hidden = true; } if (!w || !hint.hidden || now - since < (w === 'defile' ? 1100 : 1500)) return;
   let [g, t, x, y] = words[w], m = portrait();
   if (w === 'defile' && !m && innerHeight < 500) x = 0.56;
@@ -275,6 +276,33 @@ function guide(now) {
 }
 
 $('#son').addEventListener('click', async (e) => { const b = e.currentTarget; try { const on = await toggleSound(); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Couper le son' : 'Activer le son : le vent et Douce nuit'); } catch { b.hidden = true; } });
+
+// ---------- admirer le sapin : plus de texte, juste l'arbre, ses couleurs et le ciel ----------
+const show3D = $('#scenette'); let backTo = null, showOpener = null, moving = false;
+const under = (fn) => { if (moving) return; moving = true; curtain.classList.add('tire'); setTimeout(() => { fn(); setTimeout(() => { curtain.classList.remove('tire'); moving = false; }, 850); }, reduced ? 0 : 460); };
+const jump = (y) => { if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y); };
+const setShow = (on) => { admiring = on; body.classList.toggle('admire', on); for (const e of [$('main'), $('.barre'), $('.fil')]) e.inert = on; show3D.hidden = !on; world?.admire(on); if (on) lenis?.stop(); else lenis?.start(); hide(); drop(); };
+function enterShow(from) {
+  if (!world || admiring || moving) return; showOpener = from; closeDesk(); const y = centers.at(-1), far = p < 7.6; backTo = far ? scrollY : null;
+  const go = () => { if (far) jump(y); setShow(true); $('.ambiances').hidden = chosen === 'ganvie'; $('#scenette-mot').hidden = false; setTimeout(() => { $('#scenette-mot').hidden = true; }, 7000); $('[data-ambiance]').focus({ preventScroll: true }); };
+  far ? under(go) : go();
+}
+function leaveShow() { if (!admiring || moving) return; const go = () => { setShow(false); if (backTo !== null) jump(backTo); backTo = null; showOpener?.focus?.({ preventScroll: true }); }; backTo !== null ? under(go) : go(); }
+$$('[data-admirer]').forEach((b) => b.addEventListener('click', () => enterShow(b)));
+$('#quitter').addEventListener('click', leaveShow);
+$$('[data-ambiance]').forEach((b) => b.addEventListener('click', () => { world?.palette(+b.dataset.ambiance); $$('[data-ambiance]').forEach((o) => o.setAttribute('aria-pressed', o === b)); chime(); }));
+addEventListener('wheel', (e) => { if (admiring) world?.zoom(Math.exp(e.deltaY * 0.0009)); }, { passive: true });
+let tapAt = null;
+addEventListener('pointerdown', (e) => { tapAt = admiring && !e.target.closest('.scenette-barre') ? { x: e.clientX, y: e.clientY } : null; if (tapAt) world.hold(true); });
+addEventListener('pointerup', (e) => { if (!tapAt) return; world.hold(false); if (admiring && Math.hypot(e.clientX - tapAt.x, e.clientY - tapAt.y) < 8 && world.pick(e.clientX, e.clientY) < 0) world.burst(e.clientX, Math.min(e.clientY, innerHeight * 0.55)); tapAt = null; });
+addEventListener('pointercancel', () => { tapAt = null; world?.hold(false); });
+$('#photo').addEventListener('click', async () => {
+  if (!snap) return; const src = snap(), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = src.width; c.height = src.height; g.drawImage(src, 0, 0);
+  const u = Math.min(c.width, c.height) / 100; g.textAlign = 'center'; g.shadowColor = '#10060a'; g.shadowBlur = u * 2; g.fillStyle = '#ffb648'; g.font = `700 ${u * 6}px "Mountains of Christmas"`; g.fillText('Noël sous l’harmattan', c.width / 2, c.height - u * 7);
+  g.fillStyle = '#fbeed6'; g.font = `560 ${u * 2.3}px "Host Grotesk Variable"`; g.fillText('Joyeux Noël du Bénin', c.width / 2, c.height - u * 3);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92)); if (!blob) return; const f = new File([blob], 'sapin-harmattan.jpg', { type: 'image/jpeg' });
+  try { if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] }); else save(f); } catch { /* partage annulé */ }
+});
 
 // ---------- scène ----------
 function pickQuality(gl) {
@@ -293,7 +321,7 @@ async function start() {
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true }), q = QUALITY[quality];
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
   const models = { amazone: parseModel(files[0]), guera: parseModel(files[1]), captif: parseModel(files[2]), pecheur: parseModel(files[3]) };
-  const w = createWorld({ renderer, quality, models, reduced }); let post = null, dpr = Math.min(devicePixelRatio || 1, q.dpr), W = 0, H = 0;
+  const w = createWorld({ renderer, quality, models, reduced, onBurst: boom }); let post = null, dpr = Math.min(devicePixelRatio || 1, q.dpr), W = 0, H = 0;
   if (q.post) try { const { createPost } = await import('./world/post.js'); renderer.toneMapping = THREE.NoToneMapping; post = createPost(renderer, w.scene, w.camera); } catch { post = null; renderer.autoClear = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; }
   const size = () => { W = canvas.clientWidth; H = canvas.clientHeight; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); post?.setSize(W, H, false); w.resize(W, H, dpr); };
   size();
@@ -301,6 +329,8 @@ async function start() {
   let lastW = innerWidth, lastH = innerHeight;
   addEventListener('resize', () => { const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName); if (innerWidth === lastW && (typing || Math.abs(innerHeight - lastH) < 160)) return; lastW = innerWidth; lastH = innerHeight; size(); measure(); });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); no3D(); });
+  snap = () => { post ? post.render(0) : renderer.render(w.scene, w.camera); return canvas; };
+  $$('[data-admirer]').forEach((b) => { b.hidden = false; });
   world = w; w.setWishCount(all.length); santa.setCloth([0, 1, 2].map((k) => pagne(k).image.toDataURL('image/jpeg', 0.8))); let t = 0, prev = performance.now(), slow = 0, n = 0, sum = 0, eased = p;
   const frame = (now) => {
     if (world !== w) return; requestAnimationFrame(frame); if (document.hidden) { prev = now; return; }

@@ -75,7 +75,7 @@ button, input, textarea { font: inherit; color: inherit; }
 
 .chapitre { position: relative; height: calc(var(--haut) * 2.15); }
 .chapitre.long { height: calc(var(--haut) * 2.2); }
-#noel { height: calc(var(--haut) * 3.6); }
+#noel { height: calc(var(--haut) * 2.8); }
 .chapitre.fin { height: auto; }
 .cadre { position: sticky; top: 0; min-height: var(--haut); display: flex; align-items: center; padding: 96px var(--marge) 64px; pointer-events: none; }
 .texte { width: min(100%, 520px); transition: opacity .35s; }
@@ -275,3 +275,19 @@ dialog::backdrop { background: rgb(16 6 10 / .72); }
   .atelier h2 { font-size: 26px; }
   .atelier textarea { height: 56px; }
 }
+
+/* Admirer le sapin : tout s'efface, sauf quelques commandes */
+main, .barre, .fil, .guirlande { transition: opacity .6s ease; }
+.admire main, .admire .barre, .admire .fil, .admire .voile, .admire .etat, .admire .guirlande { opacity: 0; pointer-events: none; }
+.admire main * { pointer-events: none !important; }
+.admire .noel-calque, .admire .indice { visibility: hidden; }
+.admire #scene { touch-action: none !important; }
+#noel .gestes .lien { min-height: 54px; }
+.scenette { position: fixed; inset: 0; z-index: 13; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 12px calc(22px + env(safe-area-inset-bottom)); animation: nait .8s both; }
+.scenette-mot { padding: 7px 16px; border-radius: 99px; background: rgb(16 6 10 / .62); font-size: 15px; font-weight: 560; text-align: center; }
+.scenette-barre { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; border-radius: 20px; pointer-events: auto; max-width: 100%; }
+.ambiances { display: flex; gap: 2px; }
+.ambiances button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 13px; border: 0; border-radius: 13px; background: none; font-size: 15px; font-weight: 640; cursor: pointer; }
+.ambiances button[aria-pressed=true] { background: rgb(251 238 214 / .2); }
+.ambiances i { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 1.5px rgb(251 238 214 / .7); }
+@media (max-width: 620px) { .scenette-barre { gap: 4px; padding: 6px; } .ambiances button { flex-direction: column; gap: 4px; min-height: 52px; padding: 6px 8px; font-size: 12.5px; line-height: 1; } .scenette .bouton.mini { padding: 0 12px; font-size: 14.5px; } }
