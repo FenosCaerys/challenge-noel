@@ -175,7 +175,7 @@ $$('#sapins button').forEach((b) => b.addEventListener('click', () => { chosen =
 
 // ---------- les baluchons du pied du sapin ----------
 const found = $('#trouvaille'), keys = $('#baluchons'), appel = $('#appel-cadeau'), rives = $('#sapins');
-let held = -1, heldUntil = 0, pressed = null;
+let held = -1, heldUntil = 0, pressed = null, circles = [];
 const reachable = () => world && desk.hidden && !book.open && !body.classList.contains('accroche') && ((p > 0.85 && p < 2.35) || p >= 7.6);
 function placeGifts() {
   const on = reachable(); keys.hidden = !on;
@@ -188,7 +188,7 @@ function placeGifts() {
     const a = world.gifts.spot(i), done = world.gifts.opened(i);
     if (done) opened++;
     b.hidden = !a || done || behind(a);
-    if (!b.hidden) shown.push({ b, x: a.x, y: a.y, s: Math.round(Math.max(44, Math.min(72, a.r * 1.7))) });
+    if (!b.hidden) shown.push({ i, b, x: a.x, y: a.y, s: Math.round(Math.max(44, Math.min(72, a.r * 1.7))) });
   });
   // les cercles ne se marchent pas dessus : on les écarte de côté
   shown.sort((u, v) => u.x - v.x);
@@ -197,6 +197,7 @@ function placeGifts() {
   }
   const column = covers.find((r) => r.left > innerWidth * 0.3), over = column ? Math.max(0, ...shown.map((it) => it.x + 24 - column.left)) : 0;
   for (const it of shown) it.x -= over;
+  circles = shown;
   for (const it of shown) { it.x = clamp(it.x, 26, innerWidth - 26); it.b.style.width = it.b.style.height = `${it.s}px`; it.b.style.transform = `translate(${Math.round(it.x)}px, ${Math.round(it.y)}px) translate(-50%, -50%)`; }
   const lake = chosen === 'ganvie' && p >= 7.6;
   appel.textContent = !world.gifts.midnight ? (lake ? 'Touche un baluchon dans une pirogue' : 'Touche un baluchon pour écouter') : opened === 6 ? '' : 'Touche un baluchon pour l’ouvrir';
@@ -229,10 +230,16 @@ function unwrap(i) {
 }
 keys.innerHTML = Array.from({ length: 6 }, (_, i) => `<button type="button">Toucher le baluchon ${i + 1}</button>`).join('');
 $$('button', keys).forEach((b, i) => b.addEventListener('click', () => unwrap(i)));
-addEventListener('pointerdown', (e) => { pressed = { x: e.clientX, y: e.clientY }; });
+// Le doigt suit les cercles affichés (ils sont écartés de leur baluchon) ; ailleurs, on vise le baluchon lui-même.
+function giftAt(x, y) {
+  let best = -1, near = 1;
+  if (!keys.hidden) for (const c of circles) { const d = Math.hypot(c.x - x, c.y - y) / (c.s / 2); if (d <= near) { near = d; best = c.i; } }
+  return best >= 0 ? best : world.gifts.pick(x, y);
+}
+addEventListener('pointerdown', (e) => { pressed = { x: e.clientX, y: e.clientY, gift: reachable() ? giftAt(e.clientX, e.clientY) : -1 }; });
 addEventListener('pointerup', (e) => {
   if (!reachable() || !pressed || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > 10 || inUI(e.target)) return;
-  const i = world.gifts.pick(e.clientX, e.clientY); if (i >= 0) unwrap(i);
+  const i = pressed.gift; if (i >= 0) unwrap(i);
 });
 
 // ---------- gestes : tourner l'arbre ou une statue, lire un cauri ----------
@@ -242,10 +249,10 @@ const free = () => p > 7.6 || p < 0.25, inUI = (t) => t.closest?.('a,button,inpu
 const rotate = (dx) => { const k = statue(); if (k) { world.turnStatue(k, dx * 0.0085); if (k !== 'abomey') learned.statue = true; } else if (free()) { world.turn(-dx * 0.0062); if (p > 7) { learned.sapin = true; world.cue.dismiss(); } } };
 addEventListener('pointerdown', (e) => { if (world && (free() || statue()) && !inUI(e.target)) drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId }; });
 addEventListener('pointermove', (e) => {
-  if (!world) return; if (e.pointerType === 'mouse') { world.parallax((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); if (!drag && !inUI(e.target)) { let c = free() || statue() ? 'grab' : ''; if (p > 7.6) { const i = world.pick(e.clientX, e.clientY); if (i !== shown) i >= 0 ? show(i) : hideAt === Infinity && hide(); if (i >= 0) { c = 'pointer'; learned.cauri = true; } } const g = reachable() && !drag && !inUI(e.target) ? world.gifts.pick(e.clientX, e.clientY) : -1; world.gifts.setHover(g); if (g >= 0) c = 'pointer'; body.style.cursor = c; } }
+  if (!world) return; if (e.pointerType === 'mouse') { world.parallax((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); if (!drag && !inUI(e.target)) { let c = free() || statue() ? 'grab' : ''; if (p > 7.6) { const i = world.pick(e.clientX, e.clientY); if (i !== shown) i >= 0 ? show(i) : hideAt === Infinity && hide(); if (i >= 0) { c = 'pointer'; learned.cauri = true; } } const g = reachable() && !drag && !inUI(e.target) ? giftAt(e.clientX, e.clientY) : -1; world.gifts.setHover(g); if (g >= 0) c = 'pointer'; body.style.cursor = c; } }
   if (drag && drag.id === e.pointerId) { const dx = e.clientX - drag.x; drag.x = e.clientX; drag.moved += Math.abs(dx); if (drag.moved > 5) { rotate(dx); if (e.pointerType === 'mouse') body.style.cursor = 'grabbing'; } }
 });
-const up = (e) => { if (!drag || drag.id !== e.pointerId) return; const tap = drag.moved < 8 && Math.abs(e.clientY - drag.y) < 10; drag = null; body.style.cursor = ''; if (tap && p > 7.6 && e.type === 'pointerup') { const i = world.pick(e.clientX, e.clientY); i >= 0 ? (show(i, 6000), (learned.cauri = true)) : hide(); } };
+const up = (e) => { if (!drag || drag.id !== e.pointerId) return; const tap = drag.moved < 8 && Math.abs(e.clientY - drag.y) < 10; drag = null; body.style.cursor = ''; if (tap && p > 7.6 && e.type === 'pointerup' && !(reachable() && pressed?.gift >= 0)) { const i = world.pick(e.clientX, e.clientY); i >= 0 ? (show(i, 6000), (learned.cauri = true)) : hide(); } };
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
 addEventListener('keydown', (e) => { if (!world || !/^Arrow(Left|Right)$/.test(e.key) || /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || book.open) return; if (free() || statue()) { e.preventDefault(); rotate(e.key === 'ArrowLeft' ? -46 : 46); } });
 $('#scene').style.touchAction = 'pan-y'; $('main').style.touchAction = 'pan-y pinch-zoom';
