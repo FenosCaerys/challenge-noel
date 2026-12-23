@@ -22,7 +22,7 @@
   <div id="guirlande" class="guirlande" aria-hidden="true"></div>
 
   <header class="barre">
-    <p class="heure verre"><span id="heure">18 h 45</span><small id="attente-noel">Noël dans 5 h 15</small></p>
+    <p class="heure verre"><span id="heure" role="timer"></span><small id="attente-noel">avant Noël au Bénin</small></p>
     <div class="actions">
       <button id="son" class="rond verre" type="button" aria-pressed="false" aria-label="Activer le son : le vent et Douce nuit">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6L12 18.6V5.4L7.6 9.5z"/><path class="onde" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="muet" d="M15.5 9.5l5 5m0-5l-5 5"/></svg>
@@ -40,7 +40,7 @@
           <p class="veille">24 décembre, la veillée commence</p>
           <h1><span class="ligne large">Noël sous</span> <span class="ligne serre">l’harmattan</span></h1>
           <p class="chapo">Au Bénin, décembre n’apporte pas de neige. Il apporte un vent du Sahara, chargé de poussière dorée. Noël n’est pas encore là : en veillant jusqu’à minuit, on y construit un sapin.</p>
-          <p class="gestes"><a class="bouton" href="#harmattan" data-suivre>Ouvrir le chantier</a><button class="lien" type="button" data-admirer hidden>Admirer le sapin</button></p>
+          <p class="gestes"><a class="bouton" href="#harmattan" data-suivre>Ouvrir le chantier</a><button class="lien" type="button" data-admirer hidden>Admirer le sapin</button><button class="lien" type="button" data-ville hidden>Suivre le Père Noël</button></p>
         </div>
       </div>
       <p class="panneau"><strong>Chantier ouvert au public.</strong> Un sapin, cinq étages. Codé par Alan OROU N’GOBI. Livraison ce soir, à minuit.</p>
@@ -124,6 +124,16 @@
       </div>
     </section>
 
+    <section class="cotonou" id="cotonou" aria-labelledby="cotonou-titre">
+      <div class="cadre">
+        <div class="texte">
+          <p class="veille">Minuit passé · Fidjrossè dort déjà</p>
+          <h2 id="cotonou-titre">De porte en porte à Cotonou</h2>
+          <p>Le sapin brille, les enfants dorment. Dans les rues de Cotonou, le Père Noël va d’une maison à l’autre et laisse un cadeau sur chaque seuil.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="chapitre fin" id="voeux" data-nom="Les vœux" data-etat="git commit -m &quot;ton vœu&quot;" data-suite="branche ouverte à tous">
       <div class="cadre">
         <div class="texte">
@@ -144,7 +154,7 @@
         <p>Un projet d’Alan OROU N’GOBI pour le Christmas Dev Challenge 2026.</p>
         <details><summary>Sources et fabrication</summary>
           <p>Lieux : <a href="https://www.gouv.bj/attraction/monument-amazone/" rel="noopener">gouvernement du Bénin</a>, <a href="https://whc.unesco.org/fr/list/323/" rel="noopener">UNESCO</a>, <a href="https://www.slaverymonuments.org/items/show/1147" rel="noopener">Slavery Monuments</a>. Prix : <a href="https://www.bie-paris.org/site/en/news-announcements/world-expo/bie-day-ceremony-of-prizes-and-awards-at-expo-2025-osaka-kansai" rel="noopener">Bureau international des Expositions</a>, <a href="https://50in5.net/winners-of-inaugural-50-in-5-awards-recognised-for-impact-collaboration-and-leadership-in-digital-public-infrastructure/" rel="noopener">50-in-5</a>, <a href="https://www.gouv.bj/article/3729/" rel="noopener">Africa Tourism Awards</a>. Dates : <a href="https://www.gouv.bj/article/3788/vodun-days-2027-semaine-celebration-transmission-rayonnement-patrimoine-vodun-ouidah/" rel="noopener">Vodun Days</a>, <a href="https://critikmag.com/weloveya-2026-billetterie-en-ligne/" rel="noopener">WeLovEya</a>.</p>
-          <p>Le sapin, la grue, les panneaux, les pagnes et les calebasses sont dessinés en code, sans photo ni modèle importé. Les deux statues sont des interprétations sculptées en code d’après les photos officielles des monuments de Cotonou ; celui de l’Amazone est une œuvre de Li Xiangqun. Le sapin de Ganvié, sa natte, ses lanternes et les cases sur pilotis sont eux aussi dessinés en code. Polices libres : Mountains of Christmas, Big Shoulders Stencil, Host Grotesk, Martian Mono. Musique : « Douce nuit », Franz Xaver Gruber, 1818. Père Noël : dessins du domaine public (CC0) d’<a href="https://openclipart.org/detail/312281" rel="noopener">Openclipart</a> (nos <a href="https://openclipart.org/detail/312118" rel="noopener">312118</a>, <a href="https://openclipart.org/detail/328391" rel="noopener">328391</a>, <a href="https://openclipart.org/detail/212788" rel="noopener">212788</a>, 312281).</p></details>
+          <p>Le sapin, la grue, les panneaux, les pagnes et les calebasses sont dessinés en code, sans photo ni modèle importé. Les deux statues sont des interprétations sculptées en code d’après les photos officielles des monuments de Cotonou ; celui de l’Amazone est une œuvre de Li Xiangqun. Le sapin de Ganvié, sa natte, ses lanternes et les cases sur pilotis sont eux aussi dessinés en code. Polices libres : Mountains of Christmas, Big Shoulders Stencil, Host Grotesk, Martian Mono. Musique : « Douce nuit », Franz Xaver Gruber, 1818. Le Père Noël et la rue de Cotonou sont eux aussi sculptés et animés en code ; la rue est imaginée, elle ne copie aucune maison réelle.</p></details>
       </footer>
     </section>
   </main>
@@ -196,6 +206,7 @@
       <button class="croix" type="button" id="quitter" aria-label="Quitter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
     </div>
   </section>
+  <div id="passage" class="passage" aria-hidden="true"></div>
   <div id="rideau" class="rideau" aria-hidden="true"></div>
   <div id="trouvaille" class="bulle verre trouvaille" role="status" hidden><p><strong></strong><span></span></p></div>
   <p id="appel-cadeau" class="appel-cadeau" hidden>Touche un baluchon pour l’ouvrir</p>

@@ -291,3 +291,15 @@ main, .barre, .fil, .guirlande { transition: opacity .6s ease; }
 .ambiances button[aria-pressed=true] { background: rgb(251 238 214 / .2); }
 .ambiances i { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 1.5px rgb(251 238 214 / .7); }
 @media (max-width: 620px) { .scenette-barre { gap: 4px; padding: 6px; } .ambiances button { flex-direction: column; gap: 4px; min-height: 52px; padding: 6px 8px; font-size: 12.5px; line-height: 1; } .scenette .bouton.mini { padding: 0 12px; font-size: 14.5px; } }
+
+/* La rue de Cotonou, entre minuit et les vœux */
+.cotonou { position: relative; height: calc(var(--haut) * 3.4); }
+.cotonou .texte { opacity: 0; transition: opacity .5s ease; }
+.en-ville .cotonou .texte { opacity: 1; }
+.en-ville .voile { opacity: 1; } .en-ville .etat, .en-ville .indice { opacity: 0; }
+.passage { position: fixed; inset: 0; z-index: 6; pointer-events: none; opacity: 0; background: radial-gradient(90% 80% at 60% 55%, #6b3420, #1c0b0c 78%); }
+.sans-3d .cotonou { height: auto; } .sans-3d .cotonou .texte { opacity: 1; }
+.heure { font-variant-numeric: tabular-nums; }
+
+/* Les mots emportés par le vent ne doivent pas élargir la page sur téléphone */
+html, main, .chapitre, .cotonou { overflow-x: clip; }

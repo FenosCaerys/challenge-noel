@@ -71,6 +71,11 @@ npm run dev
 - Le feu d'artifice (`src/world/artifice.js`) part à minuit et continue sur le dernier chapitre. Il est coupé si le visiteur a demandé moins d'animations.
 - « Admirer le sapin » masque les textes : on tourne l'arbre, on zoome à la molette, on touche le ciel pour lancer une fusée, on change la couleur des guirlandes (Braise, Bénin, Fête, Givre) et on enregistre une photo. Échap pour sortir.
 
+## Le compte à rebours et la rue de Cotonou
+
+- Le compte à rebours en haut de page suit la vraie heure du Bénin (UTC+1), jusqu'au 25 décembre à 0 h, seconde par seconde.
+- Entre minuit et les vœux, le Père Noël va de maison en maison à Cotonou (`src/world/cotonou.js`). Il est sculpté par `node tools/pere-noel.mjs`, qui écrit `public/models/pere-noel.json`. Les images de `public/pere-noel` sont des vues de ce même modèle.
+
 ## Changer un panneau
 
 Les cinq panneaux sont peints dans `src/world/panneaux.js`, en haut du fichier. Le même texte est dans `index.html`, dans les lignes `class="panneau"`, pour les lecteurs d'écran et les navigateurs sans 3D : change les deux.

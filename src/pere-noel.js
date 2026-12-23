@@ -1,12 +1,12 @@
-// Le Père Noël : des images libres (Openclipart, CC0) posées par-dessus la scène, et ce qu'elles savent faire.
-// Il salue, saute, lance des cadeaux et traverse le ciel. Devant la Porte du Non-Retour, il ne paraît pas.
+// Le Père Noël posé par-dessus la scène : des vues du modèle 3D de tools/pere-noel.mjs, et ce qu'il sait faire.
+// Il salue, saute et lance des cadeaux. Devant la Porte du Non-Retour, il ne paraît pas.
 import { chime } from './audio.js';
 
 const src = (n) => `./pere-noel/${n}.webp`;
 // par chapitre : [image, ce qu'il dit, ce qu'il fait en arrivant]
 const SCENES = [
   ['coucou', 'Ho ho ho ! La veillée commence.', 'saluer'],
-  null, // le vent se lève : seul le traîneau passe
+  null, // le vent se lève
   ['salut', 'Pas si vite, les enfants : il n’est pas encore minuit.', 'saluer'],
   null, // la Porte du Non-Retour
   ['coucou', 'Chut… je repère les maisons.', 'sauter'],
@@ -15,7 +15,7 @@ const SCENES = [
   ['cadeaux', 'Joyeux Noël !', 'lancer'],
   ['salut', 'Accroche ton vœu, je le lirai.', 'saluer'],
 ];
-const SKY = [1, 6]; // chapitres où le traîneau traverse
+const SKY = []; // chapitres où le traîneau traverse (aucun : l'image était un dessin animé)
 
 export function createSanta({ reduced, onGifts }) {
   const layer = document.createElement('div'); layer.className = 'noel-calque';
@@ -26,7 +26,7 @@ export function createSanta({ reduced, onGifts }) {
   const [santa, face] = make('santa', 'Le Père Noël : touche-le');
   const [sleigh, ride] = make('traineau', 'Le traîneau du Père Noël : touche-le');
   const bubble = document.createElement('p'); bubble.className = 'santa-mot verre'; bubble.hidden = true; bubble.setAttribute('role', 'status'); layer.append(bubble);
-  ride.src = src('traineau');
+  if (SKY.length) ride.src = src('traineau');
   for (const [n] of SCENES.filter(Boolean)) new Image().src = src(n);
   document.body.append(layer);
 

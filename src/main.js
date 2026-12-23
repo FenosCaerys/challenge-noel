@@ -36,10 +36,18 @@ const goTo = (id) => {
   if (lenis) lenis.scrollTo(y, { duration: clamp(Math.abs(y - scrollY) / innerHeight * 0.75, 1.2, 4.5) }); else scrollTo(0, y);
 };
 function measure() {
-  const vh = innerHeight; centers = sections.map((s, i) => { const t = s.getBoundingClientRect().top + scrollY; return i === 0 ? 0 : s.classList.contains('fin') ? t : t + (s.offsetHeight - vh) / 2; });
+  const vh = innerHeight; centers = sections.map((s, i) => { const t = s.getBoundingClientRect().top + scrollY; return i === 0 ? 0 : s.classList.contains('fin') ? t : t + (s.offsetHeight - vh) / 2; }); const c = town.getBoundingClientRect().top + scrollY + (town.offsetHeight - vh) / 2; townAt = [c - vh * 0.95, c + vh * 0.95];
+}
+// La rue de Cotonou s'ouvre entre minuit et les vœux : l'histoire du sapin s'arrête à 7,4 le temps de la visite.
+const town = $('#cotonou'), passage = $('#passage'); let inTown = false, townAt = [0, 0];
+function visit() {
+  const y = scrollY, k = innerHeight * 0.32, [a, b] = townAt, on = !admiring && !!world && y > a && y < b;
+  passage.style.opacity = admiring || !world ? 0 : clamp(1.25 * (1 - Math.min(Math.abs(y - a), Math.abs(y - b)) / k)).toFixed(3);
+  if (on !== inTown) { inTown = on; world.street(on); body.classList.toggle('en-ville', on); }
 }
 function progress() {
-  const y = scrollY; let i = 0; while (i < centers.length - 2 && y > centers[i + 1]) i++;
+  const y = scrollY; if (y > centers[7] && y < centers[8]) { const [a, b] = townAt; return y < a ? 7 + 0.4 * (y - centers[7]) / (a - centers[7]) : y < b ? 7.4 : 7.4 + 0.6 * (y - b) / (centers[8] - b); }
+   let i = 0; while (i < centers.length - 2 && y > centers[i + 1]) i++;
   return clamp(i + (y - centers[i]) / (centers[i + 1] - centers[i] || 1), 0, centers.length - 1);
 }
 document.addEventListener('click', (e) => {
@@ -49,8 +57,19 @@ document.addEventListener('click', (e) => {
 
 // ---------- la veillée ----------
 const santa = createSanta({ reduced, onGifts: () => world?.gifts.hop() });
-const placeSanta = () => santa.show(Math.round(p), admiring || body.classList.contains('ecrit') || body.classList.contains('accroche') || (p > 2.45 && p < 3.55) || Math.abs(p - Math.round(p)) > 0.3 || (portrait() && !$('#invite').hidden));
+const placeSanta = () => santa.show(Math.round(p), admiring || inTown || body.classList.contains('ecrit') || body.classList.contains('accroche') || (p > 2.45 && p < 3.55) || Math.abs(p - Math.round(p)) > 0.3 || (portrait() && !$('#invite').hidden));
 $('#guirlande').innerHTML = Array.from({ length: Math.round(clamp(innerWidth / 90, 6, 18)) }, (_, i) => `<i style="--c:${['#ffb14d', '#2fc27a', '#ff5a3c', '#ffe08a'][i % 4]};--d:-${(i * 0.7) % 2.8}s"></i>`).join('');
+
+// ---------- le compte à rebours : la vraie heure du Bénin (UTC+1 toute l'année), seconde par seconde ----------
+function countdown() {
+  const now = Date.now(), local = new Date(now + 36e5), year = local.getUTCFullYear(), noel = (y) => Date.UTC(y, 11, 25) - 36e5;
+  const today = local.getUTCMonth() === 11 && local.getUTCDate() === 25, left = Math.max(0, Math.ceil(((now < noel(year) ? noel(year) : noel(year + 1)) - now) / 1000)), two = (n) => String(n).padStart(2, '0');
+  const d = Math.floor(left / 86400), h = Math.floor(left / 3600) % 24, m = Math.floor(left / 60) % 60;
+  $('#heure').textContent = today ? 'Joyeux Noël !' : `${d ? `${d} j ` : ''}${innerWidth < 760 ? `${two(h)}:${two(m)}:${two(left % 60)}` : `${two(h)} h ${two(m)} min ${two(left % 60)} s`}`;
+  $('#attente-noel').textContent = today ? 'C’est le 25 décembre au Bénin' : 'avant Noël au Bénin';
+  setTimeout(countdown, 1000 - (now % 1000) + 5);
+}
+countdown();
 
 // ---------- fil de cauris ----------
 $('#fil').innerHTML = sections.map((s) => `<li><a href="#${s.id}"><span>${s.dataset.nom}</span><svg viewBox="0 0 44 20" aria-hidden="true"><ellipse cx="22" cy="10" rx="9.5" ry="6.6" fill="#f7e6c6"/><path d="M14 10c4-1.8 12-1.8 16 0-4 1.8-12 1.8-16 0z" fill="#4a1f0e"/><path d="M17 7.6v4.8M20 7v6M23 7v6M26 7.4v5" stroke="#f7e6c6" stroke-width="1.1"/></svg></a></li>`).join('');
@@ -75,7 +94,7 @@ if (!reduced) { // première entrée : les lettres tombent une à une
   gsap.fromTo(c, { y: -60, opacity: 0 }, { y: 0, opacity: 1, ease: 'back.out(1.2)', duration: 0.8, stagger: 0.035, delay: 0.1, onComplete: () => { opened = true; } });
   gsap.fromTo('#noel .texte > :not(h1)', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, delay: 1.1, stagger: 0.12 });
 }
-let opened = reduced, hour = '', current = -1, line = null, typing = 0;
+let opened = reduced, current = -1, line = null, typing = 0;
 const status = $('#etat'), code = $('#etat-code'), tail = $('#etat-suite');
 function drawStatus(i) { // une ligne d'état par étage, écrite comme au terminal ; silence devant la Porte du Non-Retour
   if (line === i) return; line = i; const d = sections[i].dataset, me = ++typing; status.classList.toggle('vide-etat', !d.etat); if (!d.etat) return;
@@ -88,8 +107,7 @@ function drawText() {
     if (on !== a.on) { a.on = on; a.box.classList.toggle('visible', on); }
     if (on && (i || opened || p > 0.02)) { if (!i && !opened) { opened = true; gsap.killTweensOf('#noel .lettre, #noel .texte > *'); gsap.set('#noel .lettre, #noel .texte > *', { clearProps: 'all' }); } a.tl.progress(i ? clamp(local) : clamp((p - 0.62) / 0.22)); }
   });
-  const s = storyAt(p, portrait()), m = Math.round(s.time * 60 / 5) * 5, h = m >= 1440 ? 'Minuit' : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
-  if (h !== hour) { $('#heure').textContent = hour = h; const r = 1440 - m; $('#attente-noel').textContent = r <= 0 ? 'Joyeux Noël !' : `Noël dans ${r >= 60 ? `${Math.floor(r / 60)} h ${r % 60 ? String(r % 60).padStart(2, '0') : ''}` : `${r} min`}`; }
+  const s = storyAt(p, portrait());
   body.classList.toggle('recueilli', p > 2.45 && p < 3.55);
   body.classList.toggle('fin-nuit', p >= 7.55);
   const idx = Math.round(p); if (idx !== current) { if (current >= 0 && idx === 5) toll(3); if (current >= 0 && current < 7 && idx === 7) toll(12); current = idx; beads.forEach((b, i) => (i === idx ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'))); if (body.classList.contains('sans-3d')) poster(idx); }
@@ -289,6 +307,7 @@ function enterShow(from) {
 }
 function leaveShow() { if (!admiring || moving) return; const go = () => { setShow(false); if (backTo !== null) jump(backTo); backTo = null; showOpener?.focus?.({ preventScroll: true }); }; backTo !== null ? under(go) : go(); }
 $$('[data-admirer]').forEach((b) => b.addEventListener('click', () => enterShow(b)));
+$('[data-ville]').addEventListener('click', () => { if (world) under(() => jump((townAt[0] + townAt[1]) / 2)); });
 $('#quitter').addEventListener('click', leaveShow);
 $$('[data-ambiance]').forEach((b) => b.addEventListener('click', () => { world?.palette(+b.dataset.ambiance); $$('[data-ambiance]').forEach((o) => o.setAttribute('aria-pressed', o === b)); chime(); }));
 addEventListener('wheel', (e) => { if (admiring) world?.zoom(Math.exp(e.deltaY * 0.0009)); }, { passive: true });
@@ -320,17 +339,19 @@ async function start() {
   const [THREE, { createWorld, QUALITY }, { parseModel }, { pagne }, ...files] = await Promise.all([import('three'), import('./world/world.js'), import('./world/sites.js'), import('./world/textures.js'), ...['amazone', 'guera', 'captif', 'pecheur'].map((n) => fetch(`./models/${n}.json`).then((r) => { if (!r.ok) throw new Error(n); return r.json(); }).then((j) => Uint8Array.from(atob(j.forme), (c) => c.charCodeAt(0)).buffer))]);
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true }), q = QUALITY[quality];
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
-  const models = { amazone: parseModel(files[0]), guera: parseModel(files[1]), captif: parseModel(files[2]), pecheur: parseModel(files[3]) };
+  const noel = await fetch('./models/pere-noel.json').then((r) => { if (!r.ok) throw new Error('pere-noel'); return r.json(); });
+  const models = { noel, amazone: parseModel(files[0]), guera: parseModel(files[1]), captif: parseModel(files[2]), pecheur: parseModel(files[3]) };
   const w = createWorld({ renderer, quality, models, reduced, onBurst: boom }); let post = null, dpr = Math.min(devicePixelRatio || 1, q.dpr), W = 0, H = 0;
   if (q.post) try { const { createPost } = await import('./world/post.js'); renderer.toneMapping = THREE.NoToneMapping; post = createPost(renderer, w.scene, w.camera); } catch { post = null; renderer.autoClear = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; }
   const size = () => { W = canvas.clientWidth; H = canvas.clientHeight; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); post?.setSize(W, H, false); w.resize(W, H, dpr); };
   size();
+  w.street(true); w.update(7.4, 0, 0); post ? post.render(0) : renderer.render(w.scene, w.camera); w.street(false);
   for (const k of [3, 1.5, 0.5, 4, 4.5, 5.5, 6.5, 7, 0]) { w.update(k, 0, 0); post ? post.render(0) : renderer.render(w.scene, w.camera); await new Promise((r) => setTimeout(r)); } // chauffe : tout est compilé avant le lever de rideau
   let lastW = innerWidth, lastH = innerHeight;
   addEventListener('resize', () => { const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName); if (innerWidth === lastW && (typing || Math.abs(innerHeight - lastH) < 160)) return; lastW = innerWidth; lastH = innerHeight; size(); measure(); });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); no3D(); });
   snap = () => { post ? post.render(0) : renderer.render(w.scene, w.camera); return canvas; };
-  $$('[data-admirer]').forEach((b) => { b.hidden = false; });
+  $$('[data-admirer], [data-ville]').forEach((b) => { b.hidden = false; });
   world = w; w.setWishCount(all.length); santa.setCloth([0, 1, 2].map((k) => pagne(k).image.toDataURL('image/jpeg', 0.8))); let t = 0, prev = performance.now(), slow = 0, n = 0, sum = 0, eased = p;
   const frame = (now) => {
     if (world !== w) return; requestAnimationFrame(frame); if (document.hidden) { prev = now; return; }
@@ -348,7 +369,7 @@ async function start() {
 
 // ---------- départ ----------
 measure(); drawCount();
-const foot = $('footer'), loop = (now) => { lenis?.raf(now); const q = progress(); if (Math.abs(q - p) > 1e-5 || current < 0) { p = q; drawText(); } placeSanta(); deliver(); guide(now); follow(); changeTree(); placeGifts(); rives.hidden = !(world && p >= 7.6); body.classList.toggle('au-pied', foot.getBoundingClientRect().top < innerHeight - 40); requestAnimationFrame(loop); };
+const foot = $('footer'), loop = (now) => { lenis?.raf(now); const q = progress(); if (Math.abs(q - p) > 1e-5 || current < 0) { p = q; drawText(); } visit(); placeSanta(); deliver(); guide(now); follow(); changeTree(); placeGifts(); rives.hidden = !(world && p >= 7.6); body.classList.toggle('au-pied', foot.getBoundingClientRect().top < innerHeight - 40); requestAnimationFrame(loop); };
 requestAnimationFrame(loop); addEventListener('load', measure); document.fonts?.ready.then(measure);
 addEventListener('resize', () => { if (!world) { measure(); if (body.classList.contains('sans-3d')) poster(Math.round(p)); } });
 wishes.ready.then(() => { refresh(); if (wishes.shared) setInterval(() => { if (!document.hidden && p > 6) refresh(); }, 30000); });

@@ -10,6 +10,7 @@ import { createGifts } from './cadeaux.js';
 import { createTurnCue } from './manege.js';
 import { createGanvie } from './ganvie.js';
 import { createFireworks } from './artifice.js';
+import { createCotonou, RUE } from './cotonou.js';
 import { storyAt, SHOTS } from './story.js';
 
 export const QUALITY = {
@@ -47,6 +48,7 @@ export function createWorld({ renderer, quality, models, reduced = false, onBurs
   const gifts = createGifts(orn.flare.material.map, { reduced }); scene.add(gifts.group, gifts.items);
   const cue = createTurnCue({ reduced }); scene.add(cue.group);
   const sky = createFireworks({ quality: q.name, onBurst }); scene.add(sky.points);
+  const ville = createCotonou(q, models.noel, orn.flare.material.map, { reduced }); ville.group.visible = false; scene.add(ville.group); let street = false, streetFor = 0;
   // le deuxième sapin n'est construit que si on le demande
   let ganvie = null, onLake = false;
   const beach = () => [tree.group, orn.group, sites.niches, fishers.group, ...boats, env.sand, env.sea];
@@ -140,6 +142,11 @@ export function createWorld({ renderer, quality, models, reduced = false, onBurs
 
     fishers.men.position.x = -0.05 + 0.05 * Math.sin(time * 1.1) * (reduced ? 0 : 1); fishers.halo.material.opacity = 0.42 + 0.06 * Math.sin(time * 5.3) * Math.sin(time * 1.9);
 
+    ville.group.visible = street; if (street) { // la rue de Cotonou : les lampes du sapin viennent l'éclairer
+      ville.update(time, dt); streetFor += dt; hemi.intensity = 3; key.intensity = 0.34; key.color.set('#ffc48c'); moon.color.set('#8fa8e8'); moon.intensity = 0.5; fire.position.set(RUE + ville.pos.x - 1.6, 3.6, ville.pos.z + 3.4); fire.intensity = 21;
+      lamps.forEach((l) => { l.intensity = 0; }); const l = lamps[0]; l.position.set(RUE + ville.porte.x + 0.4, 2.4, 2.1); l.color.set('#ffb267'); l.distance = 12; l.decay = 1.5; l.intensity = 7;
+    } else { fire.position.set(2.4, 2.4, 5.4); key.color.set('#ffbd7d'); }
+
     // caméra
     focus += (focusTo - focus) * Math.min(1, dt * 3.2); if (faceTo !== null) spin += (faceTo - spin) * Math.min(1, dt * 2.4);
     const full = portrait ? [0.5, 0.47, 0.98, 0.78] : s.region, [cx, cy, rw, rh] = s.region.map((v, j) => lerp(lerp(v, full[j], smooth(0, 1, focus)), (portrait ? [0.5, 0.46, 0.98, 0.76] : [0.5, 0.49, 0.9, 0.84])[j], smooth(0, 1, admired))), tan = Math.tan((camera.fov * Math.PI) / 360);
@@ -152,8 +159,9 @@ export function createWorld({ renderer, quality, models, reduced = false, onBurs
     const sway = reduced ? 0 : 1;
     const nudge = cue.update(time, dt, s.az, spin), az = s.az + (par.x * 0.09 + Math.sin(time * 0.13) * 0.025) * sway + spin + nudge, el = s.el + (onLake ? 0.14 : 0) + (par.y * 0.04 + Math.sin(time * 0.17) * 0.008) * sway;
     dirv.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    if (street) { const [x, y, w, h] = portrait ? [0.5, 0.36, 1, 0.5] : [0.68, 0.52, 0.56, 0.62], R = Math.max(2.55 / (2 * tan * h), 2.5 / (2 * tan * camera.aspect * w)); tg.set(RUE + ville.camX, 1.32, ville.pos.z * 0.5 + 1); dirv.set(0.16 + par.x * 0.06, 0.07 + par.y * 0.02, 1).normalize(); camera.position.copy(tg).addScaledVector(dirv, R + 0.8); camera.lookAt(tg); camera.setViewOffset(W, H, (0.5 - x) * W, (0.5 - y) * H, W, H); } else {
     camera.position.copy(tg).addScaledVector(dirv, r); camera.position.y = Math.max(0.75, camera.position.y); camera.lookAt(tg);
-    camera.setViewOffset(W, H, (0.5 - cx) * W, (0.5 - cy) * H, W, H);
+    camera.setViewOffset(W, H, (0.5 - cx) * W, (0.5 - cy) * H, W, H); }
     camera.updateMatrixWorld();
     crane.group.visible = p > 0.9 && p < 7.42 && !(p > 2.42 && p < 3.6); if (crane.group.visible) crane.update(s.stage, time, dt, s.build ? s.star : 0, n);
     const far = s.recul || 0; plan.update({ t: intro, ghost: s.build && s.stage < 5 && crane.group.visible ? (p < 2.45 ? 0.5 * smooth(1, 1.4, p) : 0.08 + 0.5 * far) : 0, fromY: [0.9, 2.75, 5, 6.9, 8.6, 12][clamp(Math.ceil(s.stage - 0.02), 0, 5)], res: renderer.getDrawingBufferSize(res), cam: camera });
@@ -162,13 +170,13 @@ export function createWorld({ renderer, quality, models, reduced = false, onBurs
     env.sky.position.copy(camera.position); env.sky.updateMatrixWorld();
     env.veils.forEach((v, i) => { v.position.x = tg.x * (i ? 1 : 0.6); v.position.z = [-12, -5.5, 6][i] + (tg.z < -4 ? -9 : 0); if (i === 2) v.visible = p < 3.4 || p > 7.4; if (i === 1) v.visible = p < 3.4 || p > 6.6; });
     if (flight) flight(dt);
-    reach = r + 15; sky.update(time, dt, !reduced && p > 6.95, admire, (px * 0.5) / tan, aim);
+    reach = street ? 44 : r + 15; sky.update(time, dt, !reduced && p > 6.95, admire, (px * 0.5) / tan, aim);
     gifts.update(p, time, dt, camera, W, H);
     return s;
   };
 
   // --- interactions ---
-  const aim = (x, y) => { nd.set(x, onLake ? Math.max(y, 0.72 + y * 0.2) : y); // sur le lac, l'horizon est plus haut
+  const aim = (x, y) => { nd.set(x, onLake || street ? Math.max(y, 0.72 + y * 0.2) : y); // sur le lac, l'horizon est plus haut
     ray.setFromCamera(nd, camera); return ray.ray.at(reach, new THREE.Vector3()); };
   let flight = null;
   const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
@@ -199,5 +207,5 @@ export function createWorld({ renderer, quality, models, reduced = false, onBurs
       }
     };
   };
-  return { admire: (on) => { admire = on; zoomTo = 1; if (on) cue.dismiss(); }, hold: (on) => { held = on; }, zoom: (k) => { zoomTo = clamp(zoomTo * k, 0.5, 1.15); }, palette: (i) => { palette = i; }, burst: (x, y) => sky.launch(aim((x / W) * 2 - 1, 1 - (y / H) * 2), U.uTime.value, 5), setTree, gifts, cue, cueAnchor: () => cue.anchor(camera, W, H), scene, camera, update, resize, pick, setHover, screenOf, setWishCount, hang, get slots() { return slots.length; }, get state() { return last; }, parallax: (x, y) => { par.tx = x; par.ty = y; }, focus: (on) => { focusTo = on ? 1 : 0; }, turn: (d) => { faceTo = null; spin += d; }, turnStatue: (k, d) => { yaw[k] = (yaw[k] || 0) + d; }, restStatues: (dt, keep) => { for (const k in yaw) if (k !== keep) yaw[k] += (Math.round(yaw[k] / 6.28319) * 6.28319 - yaw[k]) * Math.min(1, dt * 1.5); }, skipIntro: () => { intro = 2; }, get intro() { return intro; }, get spin() { return spin; }, relax: (dt, on) => { if (on) { faceTo = null; focusTo = 0; } if (on) spin += (Math.round(spin / 6.28319) * 6.28319 - spin) * Math.min(1, dt * 1.6); }, info: () => ({ twigs: tree.count, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }) };
+  return { street: (on) => { street = on; }, admire: (on) => { admire = on; zoomTo = 1; if (on) cue.dismiss(); }, hold: (on) => { held = on; }, zoom: (k) => { zoomTo = clamp(zoomTo * k, 0.5, 1.15); }, palette: (i) => { palette = i; }, burst: (x, y) => sky.launch(aim((x / W) * 2 - 1, 1 - (y / H) * 2), U.uTime.value, 5), setTree, gifts, cue, cueAnchor: () => cue.anchor(camera, W, H), scene, camera, update, resize, pick, setHover, screenOf, setWishCount, hang, get slots() { return slots.length; }, get state() { return last; }, parallax: (x, y) => { par.tx = x; par.ty = y; }, focus: (on) => { focusTo = on ? 1 : 0; }, turn: (d) => { faceTo = null; spin += d; }, turnStatue: (k, d) => { yaw[k] = (yaw[k] || 0) + d; }, restStatues: (dt, keep) => { for (const k in yaw) if (k !== keep) yaw[k] += (Math.round(yaw[k] / 6.28319) * 6.28319 - yaw[k]) * Math.min(1, dt * 1.5); }, skipIntro: () => { intro = 2; }, get intro() { return intro; }, get spin() { return spin; }, relax: (dt, on) => { if (on) { faceTo = null; focusTo = 0; } if (on) spin += (Math.round(spin / 6.28319) * 6.28319 - spin) * Math.min(1, dt * 1.6); }, info: () => ({ twigs: tree.count, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }) };
 }
