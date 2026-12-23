@@ -124,7 +124,7 @@ export function createGifts(glowMap, { reduced = false } = {}) {
     // derrière la calebasse seulement : ceux des côtés restent à portée
     if ((it.x * cam.position.x + it.z * cam.position.z) / (Math.hypot(it.x, it.z) * Math.hypot(cam.position.x, cam.position.z)) < -0.65) return null;
     D.set(it.x, it.y + it.s * 0.4, it.z); const d = D.distanceTo(cam.position), a = project(D);
-    if (a.z > 1 || a.x < 8 || a.x > W - 8 || a.y < 70 || a.y > H - 8) return null;
+    if (a.z > 1 || a.x < 8 || a.x > W - 8 || a.y < 70 || a.y > H - 4) return null;
     return { x: a.x, y: a.y, r: Math.max(24, (it.s * 0.62 / (d * Math.tan(cam.fov * Math.PI / 360))) * H * 0.5) };
   };
 
@@ -146,7 +146,8 @@ export function createGifts(glowMap, { reduced = false } = {}) {
         it.body.scale.set(swell * lerp(1, 0.86, e), swell * lerp(1, 0.07, e), swell * lerp(1, 0.86, e));
         it.flaps.forEach((f) => { f.visible = o > 0.05; f.rotation.x = lerp(-0.12, 1.55, e); });
         it.knot.position.y = 0.91 * swell + k * 0.08 + smooth(0, 0.4, o) * 0.7; it.knot.rotation.set(o * 3, o * 9 + k * Math.sin(age * 20) * 0.3, 0); it.knot.scale.setScalar(Math.max(0.001, 1 - smooth(0.2, 0.55, o)));
-        const leak = Math.max(k, hover === it.i ? 0.5 : 0);
+        const idle = !it.wanted ? (midnight ? 0.28 + (reduced ? 0 : 0.1 * Math.sin(time * 2.2 + it.i)) : 0.12) : 0;
+        const leak = Math.max(k, hover === it.i ? 0.55 : 0, idle);
         it.cloth.emissiveIntensity = leak * 0.16;
         it.light.material.opacity = leak * 0.55 * (1 - o) + Math.sin(Math.PI * clamp(o)) * 0.9 + e * 0.22;
         it.light.scale.setScalar(1.3 + leak * 0.7 + Math.sin(Math.PI * clamp(o)) * 2.6);
@@ -178,5 +179,7 @@ export function createGifts(glowMap, { reduced = false } = {}) {
     hop() { list.forEach((_, i) => shake(i, i * 0.09)); },
     // le baluchon à montrer pour faire comprendre le geste
     get restless() { if (restless >= 0 && spot(restless) && !list[restless].wanted) return restless; return list.findIndex((it) => !it.wanted && spot(it.i)); },
+    get midnight() { return midnight; },
+    opened(i) { return !!list[i]?.wanted; },
   };
 }

@@ -128,9 +128,15 @@
       <div class="cadre">
         <div class="texte">
           <h2>Il manque ton cauri</h2>
+          <div id="sapins" class="sapins verre" role="group" aria-label="Choisir où voir le sapin" hidden>
+            <p>Le même sapin, deux rives</p>
+            <div>
+              <button type="button" data-sapin="plage" aria-pressed="true">Sur la plage</button>
+              <button type="button" data-sapin="ganvie" aria-pressed="false">À Ganvié, sur le lac</button>
+            </div>
+          </div>
           <p>Écris un vœu. Il reçoit un numéro, s’accroche au sapin, et tu repars avec son image à partager.</p>
           <p class="gestes"><button class="bouton" type="button" data-voeu aria-controls="atelier">Écrire mon vœu</button><button class="lien" id="lire" type="button">Lire les vœux</button></p>
-          <div id="sapins" class="sapins" role="group" aria-label="Choisir le sapin" hidden><button type="button" data-sapin="plage" aria-pressed="true">Sapin de la plage</button><button type="button" data-sapin="ganvie" aria-pressed="false">Sapin de Ganvié</button></div>
           <p class="compte"><strong id="total">0</strong> <span id="total-mot">vœu sur le sapin</span></p>
         </div>
       </div>
@@ -179,6 +185,7 @@
 
   <div id="rideau" class="rideau" aria-hidden="true"></div>
   <div id="trouvaille" class="bulle verre trouvaille" role="status" hidden><p><strong></strong><span></span></p></div>
+  <p id="appel-cadeau" class="appel-cadeau" hidden>Touche un baluchon pour l’ouvrir</p>
   <div id="baluchons" class="baluchons" role="group" aria-label="Les baluchons au pied du sapin" hidden></div>
 
   <dialog id="carnet" aria-labelledby="carnet-titre">

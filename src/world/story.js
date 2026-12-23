@@ -14,7 +14,7 @@ export const SHOTS = [
   { id: 'guera', stage: 3, ...niche(1, 2.2), el: 0.06, ...R, grow: 6.9, gust: 0.12, lights: 1, night: 0.82, star: 0, time: 22 },
   { id: 'amazone', stage: 4, ...niche(2, 1.95), el: 0.02, ...R, grow: 8.6, gust: 0.12, lights: 1, night: 0.9, star: 0, time: 23 },
   { id: 'minuit', stage: 5, h: 4.6, w: 4.2, az: 0.18, el: -0.1, t: [0, 9.75, 0], D: [0.68, 0.52, 0.56, 0.86], M: [0.5, 0.36, 1, 0.6], grow: 12, gust: 0.25, lights: 1, night: 1, star: 1, time: 24 },
-  { id: 'voeux', stage: 5, h: 11.4, w: 8.8, az: 0.5, el: 0.02, t: [0, 5.4, 0], D: [0.3, 0.5, 0.56, 0.9], M: [0.5, 0.29, 0.98, 0.5], grow: 12, gust: 0.05, lights: 1, night: 1, star: 1, time: 24 },
+  { id: 'voeux', stage: 5, h: 12.8, w: 9.8, az: 0.5, el: 0.05, t: [0, 4.85, 0], D: [0.28, 0.42, 0.54, 0.76], M: [0.5, 0.26, 0.98, 0.44], grow: 12, gust: 0.05, lights: 1, night: 1, star: 1, time: 24 },
 ];
 for (const s of SHOTS) if (s.niche !== undefined) { const n = NICHES[s.niche]; const r = 0; s.t = [Math.sin(n.az), n.y, Math.cos(n.az)]; s.onNiche = r; }
 
