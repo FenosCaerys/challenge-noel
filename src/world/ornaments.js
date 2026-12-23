@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { U, rand, lerp, radiusAt, onTree, inNiche, growPatch, mergeGeos, tint } from './common.js';
+import { createParure } from './parure.js';
 import * as T from './textures.js';
 
 // Coquille de cauri : œuf aplati, face fendue tournée vers +z.
@@ -98,5 +99,6 @@ export function createOrnaments(q, keepOut) {
   const soil = new THREE.Mesh(new THREE.CircleGeometry(1.12, 28).rotateX(-Math.PI / 2).translate(0, 0.78, 0), new THREE.MeshStandardMaterial({ color: '#5b2f1c', roughness: 1 })); foot.add(soil);
   group.add(foot);
 
+  group.add(createParure(q));
   return { group, star, starMat, flare, heart, cauriMap: map };
 }

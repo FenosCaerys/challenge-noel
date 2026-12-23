@@ -1,6 +1,7 @@
 // Cotonou, après minuit : une rue de quartier sans fin, où le Père Noël va de porte en porte.
 // La rue se répète toutes les cinq maisons ; elle est posée loin de la plage, la brume cache le reste.
 import * as THREE from 'three';
+import * as T from './textures.js';
 import { clamp, lerp, mergeGeos, tint } from './common.js';
 
 export const RUE = 400;
@@ -18,7 +19,7 @@ function piece(b64) { // voir tools/pere-noel.mjs pour le format
 }
 
 export function createSantaMan(data) {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, envMapIntensity: 0.6 }), geo = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, piece(v)]));
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, envMapIntensity: 0.6 }), geo = Object.fromEntries(Object.entries(data).filter(([k]) => !/danseur|tambour/.test(k)).map(([k, v]) => [k, piece(v)]));
   const group = new THREE.Group(), corps = new THREE.Group(), tete = new THREE.Group(); group.scale.setScalar(S);
   const pivot = (parent, g, y, x = 0, z = 0) => { const o = new THREE.Group(), m = new THREE.Mesh(g, mat); o.position.set(x, y, z); m.position.set(-x, -y, -z); o.add(m); parent.add(o); return o; };
   corps.add(new THREE.Mesh(geo.corps, mat)); group.add(corps);
@@ -88,7 +89,17 @@ function maison(st, i, solid, lueur) {
 
 export function createCotonou(q, data, glowMap, { reduced = false } = {}) {
   const group = new THREE.Group(); group.position.set(RUE, 0, 0);
-  const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }), lueur = new THREE.MeshBasicMaterial({ color: '#d9792a', side: THREE.DoubleSide });
+  const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }), vie = [], lueur = new THREE.MeshBasicMaterial({ color: '#d9792a', side: THREE.DoubleSide });
+  // murs patinés : enduit inégal, coulures sous le toit, latérite qui remonte du sol
+  solid.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vLoc;\nvoid main() {\nvLoc=position;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vLoc;
+      float hh(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.3);return fract((p.x+p.y)*p.x);}
+      float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
+      void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
+      {vec2 w=vec2(vLoc.x+vLoc.z*.7,vLoc.y);float a=nn(w*2.3)*.5+nn(w*7.)*.3+nn(w*31.)*.2;float coul=smoothstep(.55,.9,nn(vec2(w.x*9.,w.y*.7)))*smoothstep(.8,3.,w.y);
+      diffuseColor.rgb*=.74+.42*a;diffuseColor.rgb*=1.-.34*coul;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.085,.035),(1.-smoothstep(.05,1.05,w.y+(a-.5)*.9))*.6);}`);
+  };
   // le sol de latérite, qui se répète comme les maisons
   const c = document.createElement('canvas'); c.width = c.height = 256; const g2 = c.getContext('2d'); g2.fillStyle = '#8a5030'; g2.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g2.fillStyle = ['rgba(60,28,14,.22)', 'rgba(196,122,72,.2)', 'rgba(230,170,110,.13)'][i % 3]; const r = Math.random() * 3 + 0.6; g2.fillRect(Math.random() * 256, Math.random() * 256, r * 2, r); }
   const sol = new THREE.CanvasTexture(c); sol.colorSpace = THREE.SRGBColorSpace; sol.wrapS = sol.wrapT = THREE.RepeatWrapping; sol.repeat.set(200 / 3.6, 14); sol.anisotropy = 4;
@@ -108,6 +119,39 @@ export function createCotonou(q, data, glowMap, { reduced = false } = {}) {
     const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color: '#ffa552', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 })); h.scale.setScalar(2.6); h.position.set(0, 4.6, 1.8); o.add(h); garde(o, (i + 0.5) * PAS);
     const b = [], w = [], haut = [11, 8, 14, 9.5, 12][i]; b.push(box(5.2, haut, 4, 0, haut / 2, -15, '#2a1f28')); for (let r = 1; r < haut / 1.3 - 1; r++) for (let k = 0; k < 6; k++) if ((r * 7 + k * 5 + i * 3) % 4 < 2) w.push(new THREE.PlaneGeometry(0.42, 0.55).translate(-2.1 + k * 0.84, r * 1.3 + 0.4, -12.98)); const im = new THREE.Group(); im.add(new THREE.Mesh(mergeGeos(b), solid), new THREE.Mesh(mergeGeos(w), new THREE.MeshBasicMaterial({ color: '#8f5a2c' }))); garde(im, (i + 0.35) * PAS);
   }
+  // fanions de pagne d'un poteau à l'autre
+  const tissus = [0, 1, 2].map((k) => new THREE.MeshStandardMaterial({ map: T.pagne(k), side: THREE.DoubleSide, roughness: 0.9, emissive: '#ffffff', emissiveMap: T.pagne(k), emissiveIntensity: 0.08 }));
+  for (let i = 0; i < N; i++) { const o = new THREE.Group(); tissus.forEach((mat, k) => { const p = [], u = []; for (let j = k; j < 18; j += 3) { const t = (j + 0.5) / 18, x = t * PAS, y = 3.62 - 0.55 * Math.sin(t * Math.PI), a = 0.16; p.push(x - a, y, 1.35, x + a, y, 1.35, x, y - 0.42, 1.4); u.push(0, 0.5, 0.5, 0.5, 0.25, 0); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.computeVertexNormals(); o.add(new THREE.Mesh(g, mat)); }); garde(o, (i + 0.5) * PAS); }
+  // des ampoules au bord des toits
+  const vive = new THREE.MeshBasicMaterial({ vertexColors: true }), halo = (c, s, x, y, z, o = 0.5) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: o })); h.scale.setScalar(s); h.position.set(x, y, z); return h; };
+  STYLES.forEach((st, i) => { const l = [], y = st.toit ? 3.12 : 3.0, z = st.toit ? 1.1 : 1.12; for (let k = 0; k <= 30; k++) l.push(tint(new THREE.SphereGeometry(0.035, 6, 5).translate(-3 + k * 0.2, y - 0.05 * Math.abs(Math.sin(k * 0.8)), z), ['#ffd27a', '#ff5a3c', '#2fd07f'][(k + i) % 3])); rue[i].g.add(new THREE.Mesh(mergeGeos(l), vive)); });
+  // les Kaléta : deux masques qui dansent, un tambour
+  const chair = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), kaleta = new THREE.Group();
+  [['danseur1', -0.95, 0.35, 0.3], ['tambour', 0.1, -0.35, -0.1], ['danseur2', 1.1, 0.25, -0.45]].forEach(([nom, x, z, ry], k) => { const o = new THREE.Group(); o.add(new THREE.Mesh(piece(data[nom]), chair)); o.scale.setScalar(S * 0.98); o.position.set(x, 0, z); o.rotation.y = ry; kaleta.add(o);
+    vie.push((t) => { const b = t * 5.4 + (k === 2 ? Math.PI / 2 : 0); if (k === 1) { o.rotation.z = 0.05 * Math.sin(b); o.position.y = 0.02 * Math.abs(Math.sin(b * 2)); } else { o.position.y = 0.2 * Math.abs(Math.sin(b)); o.rotation.y = ry + 0.55 * Math.sin(b * 0.5); o.rotation.z = 0.13 * Math.sin(b); } }); });
+  kaleta.position.z = 1.9; garde(kaleta, 3.0);
+  // la crèche de quartier : un abri de paille, des santons, une étoile, et un petit sapin de rue
+  const creche = new THREE.Group(), paille = new THREE.MeshStandardMaterial({ map: T.thatch(), side: THREE.DoubleSide, roughness: 1 });
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.1), paille); p.position.set(s * 0.43, 1.12, 0); p.rotation.set(0, Math.PI / 2, 0); p.rotation.order = 'ZYX'; p.rotation.z = s * 0.72; creche.add(p); }
+  const fond = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.95), paille); fond.position.set(0, 0.5, -0.45); creche.add(fond);
+  const sant = (x, z, h, robe, tete = '#5a3420') => [tint(new THREE.ConeGeometry(h * 0.27, h * 0.8, 12).translate(x, h * 0.4, z), robe), tint(new THREE.SphereGeometry(h * 0.13, 10, 8).translate(x, h * 0.86, z), tete), tint(new THREE.SphereGeometry(h * 0.145, 10, 6, 0, 6.3, 0, 1.6).translate(x, h * 0.88, z - 0.01), robe)];
+  creche.add(new THREE.Mesh(mergeGeos([...[-0.6, 0.6].flatMap((x) => [-0.45, 0.45].map((z) => box(0.06, 0.85, 0.06, x, 0.42, z, '#5b3a20'))), ...sant(-0.27, 0, 0.62, '#2f6fb0'), ...sant(0.27, -0.02, 0.72, '#8a4a22'), ...sant(0.68, 0.55, 0.6, '#c8321f'), ...sant(-0.7, 0.55, 0.6, '#1c7a4f'), ...sant(-0.98, 0.4, 0.58, '#e0a92e'), box(0.34, 0.12, 0.2, 0, 0.09, 0.22, '#a5773c'), tint(new THREE.SphereGeometry(0.075, 10, 8).scale(1.5, 0.8, 0.8).translate(0, 0.2, 0.22), '#f3e8cf')]), chair));
+  creche.add(new THREE.Mesh(tint(new THREE.OctahedronGeometry(0.15).scale(1, 1.4, 0.5).translate(0, 1.78, 0.1), '#ffe6a6'), vive), halo('#ffc56a', 1.6, 0, 1.78, 0.15, 0.7), halo('#ffa04a', 1.7, 0, 0.45, 0.35, 0.45)); creche.position.z = 2.0; garde(creche, PAS + 1.95);
+  const arbre = () => { const o = new THREE.Group(), g = [tint(new THREE.CylinderGeometry(0.05, 0.07, 0.6, 8).translate(0, 0.3, 0), '#5b3a20'), tint(new THREE.CylinderGeometry(0.26, 0.2, 0.3, 14).translate(0, 0.15, 0), '#a9622a')], l = [];
+    for (let k = 0; k < 5; k++) { const r = 0.68 - k * 0.12, y = 0.7 + k * 0.33, c = new THREE.ConeGeometry(r, 0.55, 26, 1, true), p = c.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) { const w = i % 2 ? 1 : 0.8; p.setXYZ(i, p.getX(i) * w, p.getY(i) + (i % 2 ? -0.05 : 0.04), p.getZ(i) * w); } c.computeVertexNormals(); g.push(tint(c.translate(0, y, 0), k % 2 ? '#1c5a34' : '#174a2c')); for (let i = 0; i < 9; i++) { const a = i * 0.7 + k; l.push(tint(new THREE.SphereGeometry(0.035, 6, 5).translate(Math.sin(a) * r * 0.86, y - 0.2, Math.cos(a) * r * 0.86), ['#ffd27a', '#ff5a3c', '#5fb4ff', '#2fd07f'][(i + k) % 4])); } }
+    l.push(tint(new THREE.OctahedronGeometry(0.12).scale(1, 1.4, 0.5).translate(0, 2.45, 0), '#ffe6a6')); o.add(new THREE.Mesh(mergeGeos(g), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })), new THREE.Mesh(mergeGeos(l), vive), halo('#ffb45e', 1.5, 0, 1.3, 0.3, 0.35)); return o; };
+  for (const x of [-1.95, 2 * PAS - 1.25, 4 * PAS + 1.4]) { const a = arbre(); a.position.z = 1.65; garde(a, (x + TOUR) % TOUR); }
+  // l'étal de fruits devant la véranda
+  const etal = [box(1.5, 0.07, 0.65, 0, 0.72, 0, '#8a5a34'), ...[-0.65, 0.65].flatMap((x) => [-0.25, 0.25].map((z) => box(0.06, 0.7, 0.06, x, 0.35, z, '#5b3a20')))];
+  for (let i = 0; i < 14; i++) etal.push(tint(new THREE.SphereGeometry(0.075, 10, 8).translate(-0.58 + (i % 5) * 0.14, 0.83 + (i > 9 ? 0.12 : 0), -0.12 + ((i / 5) | 0) * 0.14 - (i > 9 ? 0.2 : 0)), i % 3 ? '#e8892e' : '#c9b03a'));
+  for (let i = 0; i < 4; i++) { const x = 0.2 + i * 0.16; etal.push(tint(new THREE.SphereGeometry(0.085, 10, 8).scale(1, 1.45, 1).translate(x, 0.88, 0), '#b9762c')); for (let k = 0; k < 5; k++) etal.push(tint(new THREE.ConeGeometry(0.022, 0.2, 4).rotateZ((k - 2) * 0.35).translate(x + (2 - k) * 0.03, 1.07, 0), '#2f7a3a')); }
+  const table = new THREE.Group(); table.add(new THREE.Mesh(mergeGeos(etal), chair), halo('#ffb45e', 1.3, 0.62, 1.05, 0.1, 0.55)); table.position.z = 2.0; garde(table, 3 * PAS + 1.95);
+  // un zémidjan passe : la moto-taxi et son conducteur en chemise jaune
+  const zem = new THREE.Group(), tige = (a, b, r, c) => { const A = V(...a), B = V(...b), l = A.distanceTo(B); return tint(new THREE.CapsuleGeometry(r, l, 4, 10).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), B.sub(A).normalize())).translate(...a), c); };
+  const Jn = '#e9b51c', Pn = '#22283a', Pe = '#5a3420', zg = [tige([-0.3, 0.58, 0], [0.35, 0.62, 0], 0.13, '#8e1a16'), tint(new THREE.SphereGeometry(0.2, 14, 10).scale(1.3, 0.75, 0.7).translate(0.22, 0.86, 0), '#a51f18'), tige([-0.72, 0.9, 0], [0, 0.88, 0], 0.09, '#16110f'), tige([0.68, 0.33, 0], [0.42, 1.12, 0], 0.035, '#b9b4aa'), tige([0.42, 1.12, -0.3], [0.42, 1.12, 0.3], 0.022, '#2a2422'), tige([-0.7, 0.36, 0.14], [0.05, 0.36, 0.14], 0.045, '#b9b4aa'), tint(new THREE.SphereGeometry(0.1, 12, 8).translate(0.58, 0.98, 0), '#fff2c8'),
+    tige([-0.25, 1.05, 0], [-0.12, 1.5, 0], 0.17, Jn), ...[-1, 1].flatMap((s) => [tige([-0.1, 1.55, s * 0.19], [0.12, 1.28, s * 0.27], 0.065, Jn), tige([0.12, 1.28, s * 0.27], [0.4, 1.16, s * 0.27], 0.045, Pe), tige([-0.25, 1.0, s * 0.12], [0.18, 0.86, s * 0.19], 0.085, Pn), tige([0.18, 0.86, s * 0.19], [0.02, 0.42, s * 0.19], 0.065, Pn), tige([0.0, 0.36, s * 0.19], [0.14, 0.35, s * 0.19], 0.045, '#1a1210')]), tint(new THREE.SphereGeometry(0.12, 14, 10).scale(0.95, 1.15, 0.9).translate(-0.04, 1.84, 0), Pe), tint(new THREE.SphereGeometry(0.155, 16, 10, 0, 6.3, 0, 1.75).translate(-0.05, 1.88, 0), Jn)];
+  zem.add(new THREE.Mesh(mergeGeos(zg), chair)); const roues = [-0.68, 0.7].map((x) => { const g = [tint(new THREE.TorusGeometry(0.27, 0.055, 8, 24), '#15110f')]; for (let k = 0; k < 4; k++) g.push(tint(new THREE.CylinderGeometry(0.01, 0.01, 0.5, 4).rotateZ((k * Math.PI) / 4), '#b9b4aa')); const m = new THREE.Mesh(mergeGeos(g), chair); m.position.set(x, 0.32, 0); zem.add(m); return m; });
+  zem.add(halo('#ffe2a0', 1.5, 0.72, 0.98, 0, 0.75), halo('#ff3a22', 0.4, -0.82, 0.86, 0, 0.7)); zem.position.set(0, 0, 4.7); group.add(zem);
   const pan = new THREE.Group(), plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.62), affiche(['COTONOU', 'Fidjrossè'], '#12406e', '#ffffff', 512, 168)); plaque.position.set(0, 2.5, 1.66); pan.add(plaque, new THREE.Mesh(mergeGeos([box(0.07, 2.4, 0.07, -0.7, 1.2, 1.6, '#8d8478'), box(0.07, 2.4, 0.07, 0.7, 1.2, 1.6, '#8d8478')]), solid)); garde(pan, 0.5 * PAS + 1.15);
 
   const homme = createSantaMan(data); group.add(homme.group);
@@ -137,7 +181,8 @@ export function createCotonou(q, data, glowMap, { reduced = false } = {}) {
       homme.group.position.copy(pos); homme.group.rotation.y = cap; ombre.position.x = pos.x; ombre.position.z = pos.z;
       const pli = (x) => x + Math.round((camX - x) / TOUR) * TOUR;
       for (const h of rue) { const x = pli(h.x); if (x !== h.g.position.x) { if (Math.abs(x - camX) > TOUR * 0.4) { h.cible = 0; h.ouvert = 0; h.cadeau.visible = false; } h.g.position.x = x; } h.ouvert += ((h.cible || (reduced && h === m) ? 1 : 0) - h.ouvert) * Math.min(1, dt * 2.5); h.pivot.rotation.y = -h.ouvert * 1.25; h.dedans.material.color.setRGB(lerp(0.5, 1.0, h.ouvert), lerp(0.22, 0.5, h.ouvert), lerp(0.06, 0.16, h.ouvert)); }
-      for (const d of deco) d.o.position.x = pli(d.x); terre.position.x = Math.round(camX / 3.6) * 3.6;
+      for (const d of deco) d.o.position.x = pli(d.x);
+      if (!reduced) { for (const f of vie) f(time); const c = (time * 3.4) % 46; zem.position.x = camX - 11 + c; zem.position.y = 0.012 * Math.sin(time * 19); zem.visible = c < 22; roues.forEach((r) => { r.rotation.z = -time * 12; }); } else zem.visible = false; terre.position.x = Math.round(camX / 3.6) * 3.6;
       this.porte.set(m.g.position.x, 1.5, 1.2);
     },
   };
