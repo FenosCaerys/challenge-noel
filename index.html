@@ -40,7 +40,7 @@
           <p class="veille">24 décembre, la veillée commence</p>
           <h1><span class="ligne large">Noël sous</span> <span class="ligne serre">l’harmattan</span></h1>
           <p class="chapo">Au Bénin, décembre n’apporte pas de neige. Il apporte un vent du Sahara, chargé de poussière dorée. Noël n’est pas encore là : en veillant jusqu’à minuit, on y construit un sapin.</p>
-          <p class="gestes"><a class="bouton" href="#harmattan" data-suivre>Ouvrir le chantier</a><button class="lien" type="button" data-admirer hidden>Admirer le sapin</button><button class="lien" type="button" data-ville hidden>Suivre le Père Noël</button></p>
+          <p class="gestes"><a class="bouton" href="#harmattan" data-suivre>Ouvrir le chantier</a><button class="lien" type="button" data-admirer hidden>Admirer le sapin</button><button class="lien" type="button" data-ville hidden>Suivre le Père Noël</button><button class="lien" type="button" data-essai hidden>Tester au vent</button></p>
         </div>
       </div>
       <p class="panneau"><strong>Chantier ouvert au public.</strong> Un sapin, cinq étages. Codé par Alan OROU N’GOBI. Livraison ce soir, à minuit.</p>
@@ -146,7 +146,7 @@
             </div>
           </div>
           <p>Écris un vœu. Il reçoit un numéro, s’accroche au sapin, et tu repars avec son image à partager.</p>
-          <p class="gestes"><button class="bouton" type="button" data-voeu aria-controls="atelier">Écrire mon vœu</button><button class="lien" id="lire" type="button">Lire les vœux</button><button class="lien" type="button" data-admirer hidden>Admirer le sapin</button></p>
+          <p class="gestes"><button class="bouton" type="button" data-voeu aria-controls="atelier">Écrire mon vœu</button><button class="lien" id="lire" type="button">Lire les vœux</button><button class="lien" type="button" data-admirer hidden>Admirer le sapin</button><button class="lien" type="button" data-essai hidden>Tester au vent</button></p>
           <p class="compte"><strong id="total">0</strong> <span id="total-mot">vœu sur le sapin</span></p>
         </div>
       </div>
@@ -206,6 +206,51 @@
       <button class="croix" type="button" id="quitter" aria-label="Quitter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
     </div>
   </section>
+  <section id="banc" class="banc verre" aria-labelledby="banc-titre" hidden>
+    <div class="banc-tete"><h2 id="banc-titre">Banc d’essai au vent</h2><button class="croix" type="button" id="banc-quitter" aria-label="Quitter le banc d’essai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
+    <p class="banc-verdict" id="banc-verdict" role="status"></p>
+    <div class="banc-reglages">
+      <label for="b-vent"><span>Rafale</span><output id="o-vent" for="b-vent"></output></label><input id="b-vent" type="range" min="0" max="160" step="1" value="60">
+      <label for="b-diametre"><span>Tronc au pied</span><output id="o-diametre" for="b-diametre"></output></label><input id="b-diametre" type="range" min="12" max="60" step="0.5" value="20">
+      <label for="b-lest"><span>Lest</span><output id="o-lest" for="b-lest"></output></label><input id="b-lest" type="range" min="0" max="6000" step="50" value="2000">
+    </div>
+    <div class="banc-gestes">
+      <button class="bouton mini" type="button" id="b-dimensionner">Dimensionner</button>
+      <button class="puce" type="button" id="b-rafale">Souffler</button>
+      <button class="puce" type="button" id="b-rayons" aria-pressed="false">Voir le tronc</button>
+      <button class="puce" type="button" id="b-50">Rafale de 50 ans, Cotonou</button>
+    </div>
+    <p class="banc-legende">Contrainte dans le bois <i></i><span>nulle</span><span>rupture</span></p>
+    <dl class="banc-mesures">
+      <div><dt>Marge rupture</dt><dd id="m-rupture"></dd></div><div><dt>Marge bascule</dt><dd id="m-renverse"></dd></div><div><dt>Masse totale</dt><dd id="m-masse"></dd></div>
+      <div><dt>Flèche au sommet</dt><dd id="m-fleche"></dd></div><div><dt>Contrainte max.</dt><dd id="m-sigma"></dd></div>
+      <div><dt>Fréquence propre</dt><dd id="m-freq"></dd></div>
+    </dl>
+    <div class="banc-direct"><p>En direct : vent <b id="m-souffle"></b>, sommet <b id="m-direct"></b></p><canvas id="banc-courbe" role="img" aria-label="Déplacement du sommet au fil du temps. Le trait pointillé est la flèche calculée sous la rafale."></canvas></div>
+    <button class="lien" type="button" id="b-note">Lire la note de calcul</button>
+  </section>
+  <dialog id="note" class="note" aria-labelledby="note-titre">
+    <div class="carnet-tete"><h2 id="note-titre">Note de calcul</h2><button class="rond" type="button" id="note-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="note-corps">
+      <p id="note-cas"></p>
+      <table><tbody id="note-resultats"></tbody></table>
+      <h3>Le modèle</h3>
+      <p>Le tronc est une poutre d’Euler-Bernoulli encastrée dans la calebasse, conique, découpée en 16 éléments finis. Le poids des branches entre dans la raideur, donc le calcul voit venir le flambement. Le mouvement est intégré 120 fois par seconde par la méthode de Newmark. La déformée calculée est envoyée telle quelle à la carte graphique : le sapin plie à l’échelle réelle, sans exagération.</p>
+      <p class="formule">M·ü + C·u̇ + (K − K<sub>G</sub>)·u = F(vent − u̇)</p>
+      <p class="formule">F = ½·ρ·C<sub>x</sub>(v)·S·v²</p>
+      <h3>Le code face aux solutions exactes</h3>
+      <div class="note-large"><table><thead><tr><th scope="col">Cas</th><th scope="col">Exact</th><th scope="col">Calculé</th><th scope="col">Écart</th></tr></thead><tbody id="note-controles"></tbody></table></div>
+      <h3>Les hypothèses</h3>
+      <ul>
+        <li>Bois frais : module 10 GPa, résistance 40 MPa. Des essais sur un épicéa ont donné de 5,7 à 18 GPa et de 23 à 90 MPa (<a href="https://folia.unifr.ch/unifr/documents/300530" target="_blank" rel="noopener">Lundström et al., 2007</a>).</li>
+        <li>Rafale de 50 ans à Cotonou : 32,1 m/s, soit 116 km/h (<a href="https://cyberleninka.ru/article/n/determination-of-dynamic-pressures-and-establishment-of-wind-region-maps-in-benin" target="_blank" rel="noopener">Gbaguidi et al.</a>, relevés de 1985 à 2007).</li>
+        <li>Le feuillage se couche dans le vent : la traînée baisse de 0,5 à 0,25. C’est une loi simplifiée, inspirée d’essais en soufflerie sur d’autres conifères (Rudnicki et al., 2004).</li>
+        <li>Amortissement interne de 5 %, 6 kg de branches et de décorations par m², assise de 1 m de rayon : ce sont des choix de modèle.</li>
+        <li>Au-delà d’une flèche d’environ un mètre, la théorie des petits déplacements perd en précision. La chute et la cassure sont animées, pas calculées.</li>
+      </ul>
+      <p>Ce calcul est une démonstration. Il ne remplace pas l’étude d’un vrai sapin public.</p>
+    </div>
+  </dialog>
   <div id="passage" class="passage" aria-hidden="true"></div>
   <div id="rideau" class="rideau" aria-hidden="true"></div>
   <div id="trouvaille" class="bulle verre trouvaille" role="status" hidden><p><strong></strong><span></span></p></div>

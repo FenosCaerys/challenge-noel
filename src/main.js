@@ -12,6 +12,7 @@ import * as wishes from './wishes/store.js';
 import { drawTicket, toFile, save } from './wishes/image.js';
 import { toggleSound, setWind, chime, toll, rattle, boom } from './audio.js';
 import { createSanta } from './pere-noel.js';
+import { creerPanneau } from './banc-essai.js';
 
 gsap.registerPlugin(SplitText);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -137,7 +138,7 @@ function openDesk(from) {
 }
 function closeDesk() { if (desk.hidden) return; desk.hidden = true; body.classList.remove('ecrit'); $$('[data-voeu]').forEach((b) => b.setAttribute('aria-expanded', 'false')); if (mine && waiting.includes(mine)) say(''); opener?.focus?.({ preventScroll: true }); opener = null; drawText(); }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-voeu]'); if (b) { if (desk.hidden) { showForm(); openDesk(b); } else closeDesk(); } if (e.target.closest('[data-fermer-atelier]')) closeDesk(); if (e.target.closest('[data-plus-tard]')) { invite.hidden = true; } });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (admiring) return leaveShow(); closeDesk(); invite.hidden = true; } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('#note').open) return; if (admiring) return leaveShow(); closeDesk(); invite.hidden = true; } });
 function showForm() { form.hidden = false; ticket.hidden = true; say(''); }
 function offer() { // l'invitation : deux fois au plus, jamais devant la Porte
   const quiet = p > 2.3 && p < 3.7; if (!invite.hidden && (quiet || p > 7.2)) invite.hidden = true; if (mine || !desk.hidden || quiet) return;
@@ -296,24 +297,26 @@ function guide(now) {
 $('#son').addEventListener('click', async (e) => { const b = e.currentTarget; try { const on = await toggleSound(); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Couper le son' : 'Activer le son : le vent et Douce nuit'); } catch { b.hidden = true; } });
 
 // ---------- admirer le sapin : plus de texte, juste l'arbre, ses couleurs et le ciel ----------
-const show3D = $('#scenette'); let backTo = null, showOpener = null, moving = false;
+const show3D = $('#scenette'); let backTo = null, showOpener = null, moving = false, testing = false;
+const bench = creerPanneau({ monde: () => world, sortir: () => leaveShow() });
 const under = (fn) => { if (moving) return; moving = true; curtain.classList.add('tire'); setTimeout(() => { fn(); setTimeout(() => { curtain.classList.remove('tire'); moving = false; }, 850); }, reduced ? 0 : 460); };
 const jump = (y) => { if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y); };
-const setShow = (on) => { admiring = on; body.classList.toggle('admire', on); for (const e of [$('main'), $('.barre'), $('.fil')]) e.inert = on; show3D.hidden = !on; world?.admire(on); if (on) lenis?.stop(); else lenis?.start(); hide(); drop(); };
-function enterShow(from) {
-  if (!world || admiring || moving) return; showOpener = from; closeDesk(); const y = centers.at(-1), far = p < 7.6; backTo = far ? scrollY : null;
-  const go = () => { if (far) jump(y); setShow(true); $('.ambiances').hidden = chosen === 'ganvie'; $('#scenette-mot').hidden = false; setTimeout(() => { $('#scenette-mot').hidden = true; }, 7000); $('[data-ambiance]').focus({ preventScroll: true }); };
+const setShow = (on) => { admiring = on; body.classList.toggle('admire', on); for (const e of [$('main'), $('.barre'), $('.fil')]) e.inert = on; show3D.hidden = !on || testing; bench.ouvrir(on && testing); body.classList.toggle('essai', on && testing); world?.essayer(on && testing); world?.admire(on); if (on) lenis?.stop(); else lenis?.start(); hide(); drop(); };
+function enterShow(from, test = false) {
+  if (!world || admiring || moving) return; testing = test; showOpener = from; closeDesk(); const y = centers.at(-1), far = p < 7.6; backTo = far ? scrollY : null;
+  const go = () => { if (test && chosen === 'ganvie') $('[data-sapin]:not([data-sapin=ganvie])')?.click(); if (far) jump(y); setShow(true); if (test) return $('#b-vent').focus({ preventScroll: true }); $('.ambiances').hidden = chosen === 'ganvie'; $('#scenette-mot').hidden = false; setTimeout(() => { $('#scenette-mot').hidden = true; }, 7000); $('[data-ambiance]').focus({ preventScroll: true }); };
   far ? under(go) : go();
 }
 function leaveShow() { if (!admiring || moving) return; const go = () => { setShow(false); if (backTo !== null) jump(backTo); backTo = null; showOpener?.focus?.({ preventScroll: true }); }; backTo !== null ? under(go) : go(); }
 $$('[data-admirer]').forEach((b) => b.addEventListener('click', () => enterShow(b)));
+$$('[data-essai]').forEach((b) => b.addEventListener('click', () => enterShow(b, true)));
 $('[data-ville]').addEventListener('click', () => { if (world) under(() => jump((townAt[0] + townAt[1]) / 2)); });
 $('#quitter').addEventListener('click', leaveShow);
 $$('[data-ambiance]').forEach((b) => b.addEventListener('click', () => { world?.palette(+b.dataset.ambiance); $$('[data-ambiance]').forEach((o) => o.setAttribute('aria-pressed', o === b)); chime(); }));
-addEventListener('wheel', (e) => { if (admiring) world?.zoom(Math.exp(e.deltaY * 0.0009)); }, { passive: true });
+addEventListener('wheel', (e) => { if (admiring && !e.target.closest?.('.banc, .note')) world?.zoom(Math.exp(e.deltaY * 0.0009)); }, { passive: true });
 let tapAt = null;
-addEventListener('pointerdown', (e) => { tapAt = admiring && !e.target.closest('.scenette-barre') ? { x: e.clientX, y: e.clientY } : null; if (tapAt) world.hold(true); });
-addEventListener('pointerup', (e) => { if (!tapAt) return; world.hold(false); if (admiring && Math.hypot(e.clientX - tapAt.x, e.clientY - tapAt.y) < 8 && world.pick(e.clientX, e.clientY) < 0) world.burst(e.clientX, Math.min(e.clientY, innerHeight * 0.55)); tapAt = null; });
+addEventListener('pointerdown', (e) => { tapAt = admiring && !e.target.closest('.scenette-barre, .banc, .note') ? { x: e.clientX, y: e.clientY } : null; if (tapAt) world.hold(true); });
+addEventListener('pointerup', (e) => { if (!tapAt) return; world.hold(false); if (admiring && !testing && Math.hypot(e.clientX - tapAt.x, e.clientY - tapAt.y) < 8 && world.pick(e.clientX, e.clientY) < 0) world.burst(e.clientX, Math.min(e.clientY, innerHeight * 0.55)); tapAt = null; });
 addEventListener('pointercancel', () => { tapAt = null; world?.hold(false); });
 $('#photo').addEventListener('click', async () => {
   if (!snap) return; const src = snap(), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = src.width; c.height = src.height; g.drawImage(src, 0, 0);
@@ -351,7 +354,7 @@ async function start() {
   addEventListener('resize', () => { const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName); if (innerWidth === lastW && (typing || Math.abs(innerHeight - lastH) < 160)) return; lastW = innerWidth; lastH = innerHeight; size(); measure(); });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); no3D(); });
   snap = () => { post ? post.render(0) : renderer.render(w.scene, w.camera); return canvas; };
-  $$('[data-admirer], [data-ville]').forEach((b) => { b.hidden = false; });
+  $$('[data-admirer], [data-ville], [data-essai]').forEach((b) => { b.hidden = false; });
   world = w; w.setWishCount(all.length); santa.setCloth([0, 1, 2].map((k) => pagne(k).image.toDataURL('image/jpeg', 0.8))); let t = 0, prev = performance.now(), slow = 0, n = 0, sum = 0, eased = p;
   const frame = (now) => {
     if (world !== w) return; requestAnimationFrame(frame); if (document.hidden) { prev = now; return; }

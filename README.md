@@ -136,3 +136,14 @@ Les six cadeaux du pied du sapin (`src/world/cadeaux.js`) frémissent. Avant min
 ## Le sapin de Ganvié
 
 Au dernier chapitre, un second sapin (`src/world/ganvie.js`) : tressé en paille sur pilotis, lanternes qui se reflètent dans le lac, cases au loin et pirogues qui portent les baluchons. Il a la silhouette du premier : les vœux y restent accrochés. Il n'est construit que lorsqu'on le choisit.
+
+## Le banc d'essai au vent
+
+« Tester au vent », sur l'accueil et au dernier chapitre, traite le sapin comme un ouvrage. On règle la rafale, le diamètre du tronc et le lest : l'arbre plie, casse ou se renverse selon le calcul.
+
+- `src/calcul/poutre.js` : poutre d'Euler-Bernoulli de section variable en éléments finis (Hermite), flambement, fréquence propre, intégration de Newmark. Aucune bibliothèque.
+- `src/calcul/sapin.js` : hypothèses, vent, contraintes, renversement, dimensionnement automatique, turbulence.
+- `src/world/banc.js` : la déformée est envoyée à la carte graphique, qui plie toute la scène à l'échelle réelle.
+- `npm test` compare le code à des solutions exactes (flèches, tronc conique, fréquence, énergie, charge critique d'Euler) et vérifie que le sapin dimensionné résiste à une minute de turbulence.
+
+Les hypothèses et leurs sources sont dans la note de calcul du site. C'est une démonstration, pas une étude pour un vrai sapin public.

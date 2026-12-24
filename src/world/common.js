@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import { lerp, clamp, NICHES } from './math.js';
+import { NICHES, radiusAt } from './math.js';
+
+// La déformée du sapin au banc d'essai : 17 nœuds régulièrement espacés le long du tronc.
+export const NOEUDS = 17, PAS_NOEUD = 0.65;
 
 // Uniformes partagés par tous les matériaux de la scène.
 export const U = {
@@ -17,11 +20,11 @@ export const U = {
   uMoonCol: { value: new THREE.Color() },
   uPal: { value: 0 }, // couleur des guirlandes : 0 braise, 1 drapeau, 2 arc-en-ciel, 3 givre
   uPalK: { value: 0 },
+  uBend: { value: Array.from({ length: NOEUDS }, () => new THREE.Vector4()) }, // décalage, pente, taux de contrainte, affaissement
+  uXray: { value: 0 }, // 1 = le feuillage s'efface et montre le tronc
   uSkyCol: { value: new THREE.Color() },
   uGroundCol: { value: new THREE.Color() },
 };
-
-export const TREE = { base: 1.3, top: 10.1, radius: 3.65 };
 
 let seed = 24122026;
 export const rand = () => {
@@ -30,14 +33,8 @@ export const rand = () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-export { lerp, clamp, smooth, NICHES, FLOORS, LIFT, floorOf, pose } from './math.js';
+export { TREE, radiusAt, lerp, clamp, smooth, NICHES, FLOORS, LIFT, floorOf, pose } from './math.js';
 
-// Rayon du sapin à une hauteur donnée : un cône à étages, comme un vrai épicéa.
-export function radiusAt(y) {
-  const t = clamp((y - TREE.base) / (TREE.top - TREE.base));
-  const f = (t * 6.2) % 1;
-  return TREE.radius * Math.pow(1 - t, 0.9) * (1.08 - 0.24 * f) + 0.05;
-}
 export const nicheCenter = (n, out = new THREE.Vector3()) => { const r = radiusAt(n.y) + n.r * 0.52; return out.set(Math.sin(n.az) * r, n.y, Math.cos(n.az) * r); };
 export function inNiche(p, pad = 0) {
   for (const n of NICHES) {
@@ -80,24 +77,33 @@ vec4 pose(float y,float tm){float s=y<2.75?0.:y<5.?1.:y<6.9?2.:y<8.6?3.:4.;float
  float d=clamp((t-.14)/.76,0.,1.),e=1.-d*d*(3.-2.*d);return vec4(sin(tm*1.2)*.1*e,e*3.4,0.,smoothstep(0.,.07,t));}
 `;
 
+// Plie un point du sapin : ligne moyenne en cubiques d'Hermite, sections qui restent droites.
+export const GLSL_PLIE = /* glsl */ `
+uniform vec4 uBend[${NOEUDS}];
+vec3 plie(vec3 p){float h=${PAS_NOEUD.toFixed(3)},s=clamp(p.y/h,0.,${(NOEUDS - 1).toFixed(1)});int i=int(min(floor(s),${(NOEUDS - 2).toFixed(1)}));float t=s-float(i),q=t*t,c=q*t;
+ vec4 a=uBend[i],b=uBend[i+1];float u=(1.-3.*q+2.*c)*a.x+h*(t-2.*q+c)*a.y+(3.*q-2.*c)*b.x+h*(c-q)*b.y,r=atan(mix(a.y,b.y,t)),m=max(0.,p.y-${((NOEUDS - 1) * PAS_NOEUD).toFixed(3)});
+ return vec3(u+sin(r)*m+p.x*cos(r),p.y-mix(a.w,b.w,t)-p.x*sin(r)-m*(1.-cos(r)),p.z);}
+float taux(float y){float s=clamp(y/${PAS_NOEUD.toFixed(3)},0.,${(NOEUDS - 1).toFixed(1)});int i=int(min(floor(s),${(NOEUDS - 2).toFixed(1)}));return mix(uBend[i].z,uBend[i+1].z,s-float(i));}
+`;
+
 // Fait apparaître un objet accroché au sapin quand la pousse atteint sa hauteur.
 export function growPatch(mat, { instanced = false, y = 0, extra = '' } = {}) {
   mat.onBeforeCompile = (s) => {
     s.uniforms.uGrow = U.uGrow;
     s.uniforms.uTime = U.uTime;
-    s.uniforms.uPal = U.uPal; s.uniforms.uPalK = U.uPalK; s.uniforms.uStage = U.uStage; s.uniforms.uBuild = U.uBuild;
-    s.vertexShader = 'uniform float uGrow;uniform float uTime;\nvec3 poseOff;\n' + GLSL_POSE + GLSL_PAL + s.vertexShader.replace(
+    s.uniforms.uPal = U.uPal; s.uniforms.uPalK = U.uPalK; s.uniforms.uStage = U.uStage; s.uniforms.uBuild = U.uBuild; s.uniforms.uBend = U.uBend; s.uniforms.uXray = U.uXray;
+    s.vertexShader = 'uniform float uGrow,uTime,uXray;\nvec3 poseOff;\n' + GLSL_POSE + GLSL_PAL + GLSL_PLIE + s.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
       float gy=${instanced ? '(instanceMatrix*vec4(0.,0.,0.,1.)).y' : y.toFixed(3)};
       float gk=clamp((uGrow-gy)/.7,0.,1.);
       float gm=gk-1.;gk=gk<=0.?0.:1.+2.2*gm*gm*gm+1.2*gm*gm;
-      vec4 ps=pose(gy,uTime);poseOff=ps.xyz*uBuild;gk=mix(gk,ps.w,uBuild);
+      vec4 ps=pose(gy,uTime);poseOff=ps.xyz*uBuild;gk=mix(gk,ps.w,uBuild)*(1.-uXray);
       transformed*=gk;${extra}`).replace('#include <project_vertex>', `vec4 mvPosition=vec4(transformed,1.);
       #ifdef USE_INSTANCING
       mvPosition=instanceMatrix*mvPosition;
       #endif
-      mvPosition.xyz+=poseOff;mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);
+      mvPosition.xyz=plie(mvPosition.xyz+poseOff);mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);
   };
   mat.customProgramCacheKey = () => `grow${instanced}${y}${extra}`;
   return mat;

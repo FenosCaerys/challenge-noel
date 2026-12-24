@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { U, TREE, rand, lerp, clamp, radiusAt, onTree, inNiche, GLSL_FOG, GLSL_POSE, GLSL_PAL, growPatch } from './common.js';
+import { U, TREE, rand, lerp, clamp, radiusAt, onTree, inNiche, GLSL_FOG, GLSL_POSE, GLSL_PAL, GLSL_PLIE, growPatch } from './common.js';
 
 const FLAG = ['#17a05d', '#ffd23f', '#ff4a36'];
 
@@ -85,7 +85,7 @@ export function createTree(q) {
     vertexShader: /* glsl */ `
       attribute float aTip;attribute vec3 iGlow;attribute vec4 iData;
       uniform float uTime,uGrow,uGust,uLights;
-      varying vec3 vN,vG;varying vec4 vD;varying float vTip,vK,vDist;varying vec3 vW;${GLSL_POSE}${GLSL_PAL}
+      varying vec3 vN,vG;varying vec4 vD;varying float vTip,vK,vDist;varying vec3 vW;${GLSL_POSE}${GLSL_PAL}${GLSL_PLIE}
       void main(){
         vec4 base=instanceMatrix*vec4(0.,0.,0.,1.);
         float k=clamp((uGrow-base.y+(iData.y-.5)*1.5)/.9,0.,1.);k=k*k*(3.-2.*k);vec4 ps=pose(base.y,uTime);k=mix(k,ps.w,uBuild);float ks=k*k;
@@ -96,14 +96,16 @@ export function createTree(q) {
         // la rafale emporte les rameaux et les change en poussière dorée
         float b=(1.-k)*(1.-uBuild);float s=iData.y;p+=ps.xyz*uBuild;
         p+=vec3(1.,.12+.5*s,.28)*b*b*(3.+11.*s)+vec3(sin(uTime*2.+s*40.),cos(uTime*1.7+s*31.),sin(uTime*1.3+s*17.))*b*.7;
+        p=plie(p);
         vN=normalize(mat3(instanceMatrix)*normal);vG=ambiance(iGlow,base.xyz,uTime);vD=iData;vTip=aTip;vK=k;vW=p;
         vec4 mv=viewMatrix*vec4(p,1.);vDist=-mv.z;gl_Position=projectionMatrix*mv;
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uSkyCol,uGroundCol,uMoonCol,uMoonDir;uniform float uLights,uTime,uNight;
+      uniform vec3 uSkyCol,uGroundCol,uMoonCol,uMoonDir;uniform float uLights,uTime,uNight,uXray;
       varying vec3 vN,vG,vW;varying vec4 vD;varying float vTip,vK,vDist;
       ${GLSL_FOG}
       void main(){
+        if(vD.y<uXray*.93)discard;
         vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;
         float tip=clamp(vTip,0.,1.);
         vec3 deep=mix(vec3(.006,.045,.032),vec3(.012,.05,.02),vD.z),leaf=mix(vec3(.03,.17,.095),vec3(.06,.19,.06),vD.z);
@@ -128,12 +130,19 @@ export function createTree(q) {
 
   // --- tronc et cœur sombre ---
   const bark = new THREE.MeshStandardMaterial({ color: '#3b2216', roughness: 1 });
+  bark.onBeforeCompile = (s) => { // au banc d'essai, le tronc plie et montre ses contraintes : bleu au repos, rouge à la rupture
+    s.uniforms.uBend = U.uBend; s.uniforms.uXray = U.uXray;
+    s.vertexShader = GLSL_PLIE + 'varying float vTaux;\n' + s.vertexShader.replace('#include <project_vertex>', 'vec4 wp=modelMatrix*vec4(transformed,1.);vTaux=taux(wp.y);wp.xyz=plie(wp.xyz);vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;');
+    s.fragmentShader = 'uniform float uXray;varying float vTaux;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      {float k=clamp(vTaux,0.,1.);vec3 c=k<.33?mix(vec3(.05,.25,1.),vec3(.05,.9,.55),k*3.):k<.66?mix(vec3(.05,.9,.55),vec3(1.,.75,.05),(k-.33)*3.):mix(vec3(1.,.75,.05),vec3(1.,.06,.03),(k-.66)*3.);
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,c*.62,uXray);}`);
+  };
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.3, 9.6, 10, 12).translate(0, 4.85, 0), bark); group.add(trunk);
   const core = new THREE.ConeGeometry(1, 1, 18, 24, true), cp = core.attributes.position;
   for (let i = 0; i < cp.count; i++) { const Y = lerp(TREE.base + 0.35, TREE.top - 0.6, cp.getY(i) + 0.5), a = Math.atan2(cp.getX(i), cp.getZ(i)), r = radiusAt(Y) * 0.42; cp.setXYZ(i, Math.sin(a) * r, Y, Math.cos(a) * r); }
   const coreMat = new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide,
-    vertexShader: 'varying vec3 vP;varying float vD;void main(){vP=position;vec4 m=modelViewMatrix*vec4(position,1.);vD=-m.z;gl_Position=projectionMatrix*m;}',
-    fragmentShader: `varying vec3 vP;varying float vD;uniform float uGrow;${GLSL_FOG}void main(){if(vP.y>uGrow-1.2)discard;gl_FragColor=vec4(haze(vec3(.004,.014,.01),vD),1.);
+    vertexShader: GLSL_PLIE + 'varying vec3 vP;varying float vD;void main(){vP=position;vec4 m=modelViewMatrix*vec4(plie(position),1.);vD=-m.z;gl_Position=projectionMatrix*m;}',
+    fragmentShader: `varying vec3 vP;varying float vD;uniform float uGrow,uXray;${GLSL_FOG}void main(){if(vP.y>uGrow-1.2||uXray>.4)discard;gl_FragColor=vec4(haze(vec3(.004,.014,.01),vD),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` });
@@ -151,8 +160,8 @@ export function createTree(q) {
   hg.setAttribute('position', new THREE.BufferAttribute(gp, 3)); hg.setAttribute('color', new THREE.BufferAttribute(gc, 3)); hg.setAttribute('aS', new THREE.BufferAttribute(gs, 1));
   const halo = new THREE.Points(hg, new THREE.ShaderMaterial({
     uniforms: { ...U, uPx: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: /* glsl */ `attribute vec3 color;attribute float aS;uniform float uTime,uGrow,uLights,uPx;varying vec3 vC;varying float vA;${GLSL_POSE}${GLSL_PAL}
-      void main(){vec4 ps=pose(position.y,uTime);float k=mix(smoothstep(0.,.7,uGrow-position.y),ps.w,uBuild);vec4 m=modelViewMatrix*vec4(position+ps.xyz*uBuild,1.);
+    vertexShader: /* glsl */ `attribute vec3 color;attribute float aS;uniform float uTime,uGrow,uLights,uPx;varying vec3 vC;varying float vA;${GLSL_POSE}${GLSL_PAL}${GLSL_PLIE}
+      void main(){vec4 ps=pose(position.y,uTime);float k=mix(smoothstep(0.,.7,uGrow-position.y),ps.w,uBuild);vec4 m=modelViewMatrix*vec4(plie(position+ps.xyz*uBuild),1.);
       float tw=.7+.3*sin(uTime*(1.1+fract(aS*7.)*1.4)+aS);vC=ambiance(color,position,uTime);vA=k*uLights*tw;
       m.xyz+=normalize(-m.xyz)*.12;gl_Position=projectionMatrix*m;gl_PointSize=k*uPx*.86*(.8+.4*fract(aS*3.))/-m.z;}`,
     fragmentShader: /* glsl */ `varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;
