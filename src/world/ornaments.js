@@ -100,5 +100,5 @@ export function createOrnaments(q, keepOut) {
   group.add(foot);
 
   group.add(createParure(q));
-  return { group, star, starMat, flare, heart, cauriMap: map };
+  return { group, foot, star, starMat, flare, heart, cauriMap: map };
 }

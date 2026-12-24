@@ -18,3 +18,10 @@ export const NICHES = [
   { key: 'guera', y: 5.45, az: 0.55, r: 0.82 },
   { key: 'amazone', y: 7.15, az: -0.35, r: 0.72 },
 ];
+
+// La silhouette du sapin : un cône à étages, comme un vrai épicéa. Le dessin 3D et le calcul au vent partent de la même forme.
+export const TREE = { base: 1.3, top: 10.1, radius: 3.65 };
+export function radiusAt(y) {
+  const t = clamp((y - TREE.base) / (TREE.top - TREE.base)), f = (t * 6.2) % 1;
+  return TREE.radius * Math.pow(1 - t, 0.9) * (1.08 - 0.24 * f) + 0.05;
+}
